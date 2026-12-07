@@ -1,3 +1,4 @@
+
 import { Pool } from "pg";
 
 function requireEnvironmentVariable(
@@ -23,6 +24,7 @@ const databaseUrl =
  * Without this global cache, every reload could create
  * another PostgreSQL connection pool.
  */
+
 const globalForPostgres = globalThis as unknown as {
   postgresPool?: Pool;
 };
