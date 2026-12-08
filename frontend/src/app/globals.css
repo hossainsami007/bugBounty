@@ -5677,3 +5677,123 @@ font-size:40px;
     min-width: 0;
   }
 }
+
+
+/* =========================================================
+   BUG HUNTER AUTHENTICATION
+   ========================================================= */
+
+.tester-auth-page {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 60px 24px;
+  background: var(--paper);
+}
+
+.tester-auth-card {
+  width: 100%;
+  max-width: 540px;
+  padding: 56px 48px;
+  background: #fffdf8;
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 65px rgba(40, 39, 37, 0.08);
+}
+
+.tester-auth-card .small-heading {
+  margin-bottom: 22px;
+  color: var(--sage-dark);
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.tester-auth-card h1 {
+  margin: 0 0 20px;
+  font-size: clamp(36px, 5vw, 52px);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+
+.tester-auth-description {
+  margin: 0 0 32px;
+  color: var(--muted);
+  font-family: Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.tester-auth-card button {
+  width: 100%;
+  min-height: 54px;
+  padding: 15px 22px;
+  border: 0;
+  background: var(--charcoal);
+  color: white;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: background 0.2s ease;
+}
+
+.tester-auth-card button:hover:not(:disabled) {
+  background: var(--sage-dark);
+}
+
+.tester-auth-card button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tester-wallet {
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.tester-auth-error {
+  margin-top: 24px;
+  padding: 18px;
+  border-left: 3px solid #b15a4d;
+  background: #f7e9e5;
+  color: #783d33;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.tester-auth-links {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+}
+
+.tester-auth-links a {
+  color: var(--sage-dark);
+  font-weight: 700;
+}
+
+.tester-auth-links a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .tester-auth-page {
+    padding: 24px 16px;
+  }
+
+  .tester-auth-card {
+    padding: 38px 26px;
+  }
+}
