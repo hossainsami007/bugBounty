@@ -223,6 +223,9 @@ export default function CreatePurchaseOrderPage() {
               role="status"
             >
               <h3>Purchase Order Created Successfully</h3>
+                <Link href="/supply-chain/buyer/orders" className="underline">
+                  Manage purchase orders
+                </Link>
 
               <p>
                 Order ID: {createdOrder.id}
