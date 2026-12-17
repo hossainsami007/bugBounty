@@ -1,6 +1,5 @@
-import { cookies } from "next/headers";
+import { buyerQuery, buyerSession, failure, id, type sessionSchema } from "@/lib/buyer-session";
 import { NextResponse } from "next/server";
-import { jwtVerify } from "jose";
 import { z } from "zod";
 
 import { database } from "@/lib/database";
@@ -9,15 +8,6 @@ import { performanceScore } from "@/lib/order-performance";
 import { lockSupplierForReputation } from "@/lib/supplier-reputation";
 
 export const runtime = "nodejs";
-
-const id = z.string().regex(/^[1-9]\d{0,18}$/)
-  .refine(value => value.length < 19 || value <= "9223372036854775807");
-
-const sessionSchema = z.object({
-  participantId: id,
-  walletAddress: z.string().min(1),
-  role: z.literal("company"),
-});
 
 const decision = z.discriminatedUnion("action", [
   z.strictObject({ orderId: id, action: z.literal("dispute") }),
@@ -29,33 +19,6 @@ const decision = z.discriminatedUnion("action", [
     quantityAccepted: z.boolean(),
   }),
 ]);
-
-function failure(status: number, message: string) {
-  return NextResponse.json({ success: false, message }, { status });
-}
-
-async function buyerSession() {
-  const secret = process.env.AUTH_SESSION_SECRET;
-  if (!secret) return failure(500, "Server configuration error.");
-  const token = (await cookies()).get("bugbounty_session")?.value;
-  if (!token) return failure(401, "Buyer login required.");
-  try {
-    const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), {
-      algorithms: ["HS256"], requiredClaims: ["exp"],
-    });
-    const session = sessionSchema.safeParse(payload);
-    if (!session.success) return failure(403, "Buyer access required.");
-    return session.data;
-  } catch {
-    return failure(401, "Invalid or expired session.");
-  }
-}
-
-const buyerQuery = `
-  SELECT id FROM participants
-  WHERE id = $1 AND LOWER(wallet_address) = LOWER($2)
-    AND participant_type = 1 AND active AND verified
-`;
 
 export async function GET() {
   try {

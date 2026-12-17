@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 type CreatedOrder = {
@@ -15,14 +15,18 @@ type CreatedOrder = {
 };
 
 export default function CreatePurchaseOrderPage() {
-  const [supplierId, setSupplierId] = useState("1");
+  const [supplierId, setSupplierId] = useState("");
+  const [category, setCategory] = useState("");
+  const [revision, setRevision] = useState(0);
+  function refresh() {
+    setSupplierId("");
+    setRevision(value => value + 1);
+  }
   const [productName, setProductName] = useState(
     "Electronic Components"
   );
   const [quantity, setQuantity] = useState("10");
-  const [deliveryDate, setDeliveryDate] = useState(
-    "2026-12-20"
-  );
+  const [deliveryDate, setDeliveryDate] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -34,7 +38,7 @@ export default function CreatePurchaseOrderPage() {
   ) {
     event.preventDefault();
 
-    if (submitting || createdOrder) return;
+    if (!supplierId || submitting || createdOrder) return;
 
     setSubmitting(true);
     setErrorMessage("");
@@ -146,18 +150,13 @@ export default function CreatePurchaseOrderPage() {
 
           <div className="bounty-form-grid">
             <label>
-              Supplier ID *
-
-              <input
-                type="number"
-                min="1"
-                step="1"
-                value={supplierId}
-                onChange={(event) =>
-                  setSupplierId(event.target.value)
-                }
-                required
-                disabled={submitting || !!createdOrder}
+              Product category (optional)
+              <input value={category} maxLength={150} minLength={2}
+                placeholder="All categories" disabled={submitting || !!createdOrder}
+                onChange={event => {
+                  setCategory(event.target.value);
+                  setSupplierId("");
+                }}
               />
             </label>
 
@@ -169,9 +168,11 @@ export default function CreatePurchaseOrderPage() {
                 min="1"
                 step="1"
                 value={quantity}
-                onChange={(event) =>
-                  setQuantity(event.target.value)
-                }
+                max="2147483647"
+                onChange={event => {
+                  setQuantity(event.target.value);
+                  setSupplierId("");
+                }}
                 required
                 disabled={submitting || !!createdOrder}
               />
@@ -192,6 +193,12 @@ export default function CreatePurchaseOrderPage() {
             </label>
           </div>
 
+          {!createdOrder && (
+            <SupplierPicker key={JSON.stringify([category, quantity, revision])}
+              category={category.trim()} quantity={quantity} selected={supplierId}
+              select={setSupplierId} refresh={refresh} disabled={submitting} />
+          )}
+
           {errorMessage && (
             <div className="registration-error" role="alert">
               <strong>ORDER CREATION FAILED</strong>
@@ -203,7 +210,7 @@ export default function CreatePurchaseOrderPage() {
             <button
               type="submit"
               className="bounty-authorize-button"
-              disabled={submitting}
+              disabled={submitting || !supplierId}
             >
               {submitting
                 ? "CREATING PURCHASE ORDER..."
@@ -247,5 +254,79 @@ export default function CreatePurchaseOrderPage() {
         </form>
       </section>
     </main>
+  );
+}
+
+type Supplier = {
+  id: string;
+  supplier_name: string;
+  product_category: string;
+  available_capacity: number;
+  current_reputation: string;
+  completed_batches: number;
+};
+
+function SupplierPicker({ category, quantity, selected, select, refresh, disabled }: {
+  category: string;
+  quantity: string;
+  selected: string;
+  select: (id: string) => void;
+  refresh: () => void;
+  disabled: boolean;
+}) {
+  const [rows, setRows] = useState<Supplier[] | null>(null);
+  const [error, setError] = useState("");
+
+  // The parent remounts the picker on each filter change or refresh.
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      const params = new URLSearchParams();
+      if (category) params.set("category", category);
+      if (quantity) params.set("quantity", quantity);
+      try {
+        const response = await fetch("/api/supply-chain/buyer/suppliers?" + params, {
+          signal: controller.signal, cache: "no-store",
+        });
+        const result = await response.json();
+        if (response.ok) setRows(result.suppliers);
+        else setError(result.message || "Unable to load suppliers.");
+      } catch {
+        if (!controller.signal.aborted) setError("Unable to reach the supplier list. Try refreshing.");
+      }
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [category, quantity]);
+
+  return (
+    <fieldset disabled={disabled} className="mt-8 min-w-0 text-sm">
+      <legend className="font-bold text-lg">Choose a supplier</legend>
+      <div className="flex justify-between gap-3 my-3">
+        <p>Ranked by reputation. A new supplier starts at 50 with zero batches.</p>
+        <button type="button" className="underline cursor-pointer" onClick={refresh}>Refresh</button>
+      </div>
+      <div role="status">
+        {error || (rows === null ? "Loading suppliers…" :
+          rows.length === 0 ? "No eligible suppliers. Try another category or quantity." :
+          rows.length + " matching suppliers")}
+      </div>
+      <div className="mt-3 grid gap-2 max-h-96 overflow-y-auto">
+        {rows?.map((supplier, index) => (
+          <button key={supplier.id} type="button" aria-pressed={selected === supplier.id}
+            className="flex flex-wrap items-center justify-between gap-2 border border-stone-300 p-4 text-left cursor-pointer aria-pressed:bg-green-50 aria-pressed:border-green-800 focus-visible:outline-offset-[-3px]"
+            onClick={() => select(supplier.id)}>
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              <strong>#{index + 1} · {supplier.supplier_name}</strong>
+              <span className="block">{supplier.product_category} · Capacity {supplier.available_capacity}</span>
+              <span className="block">Reputation {supplier.current_reputation} · Completed batches {supplier.completed_batches}</span>
+            </span>
+            <span className="font-bold">{selected === supplier.id ? "✓ Selected" : "Select"}</span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
   );
 }
