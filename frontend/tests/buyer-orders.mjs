@@ -128,10 +128,13 @@ await withOrderServer(async ({ db, base, session, request, buyer, alpha, beta })
   assert.equal((await state(id)).performance_score, winner.order.performance_score);
   assert.equal((await state(id)).status, "completed");
   assert.equal((await db.query("SELECT id FROM order_performance WHERE order_id=$1", [id])).rowCount, 1);
-  assert.deepEqual(await profile(), before);
-  assert.equal((await db.query("SELECT id FROM reputation_batches")).rowCount, 0);
-  assert.equal((await db.query("SELECT id FROM order_performance WHERE reputation_batch_id IS NOT NULL")).rowCount, 0);
-  console.log("PASS one concurrent winner, unchanged reputation and no batches");
+  // Nine prior verifications fill three batches. The race winner starts the next.
+  assert.deepEqual(before, { current_reputation: "50.00", completed_batches: 0 });
+  assert.deepEqual(await profile(), { current_reputation: "60.42", completed_batches: 3 });
+  assert.equal((await state(id)).reputation_batch_id, null);
+  assert.equal((await db.query("SELECT id FROM reputation_batches")).rowCount, 3);
+  assert.equal((await db.query("SELECT id FROM order_performance WHERE reputation_batch_id IS NOT NULL")).rowCount, 9);
+  console.log("PASS one concurrent winner, three prior batches and one unbatched winner");
   const page = await fetch(base + "/supply-chain/buyer/orders");
   assert.equal(page.status, 200);
   assert.match(await page.text(), /Refresh orders/);

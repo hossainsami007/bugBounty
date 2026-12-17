@@ -14,6 +14,65 @@ type Order = {
 
 const endpoint = "/api/supply-chain/supplier/orders";
 
+type Reputation = {
+  current_reputation: string;
+  completed_batches: number;
+  eligible_unbatched: number;
+  history: {
+    batch_number: number;
+    order_count: number;
+    batch_score: string;
+    previous_reputation: string;
+    updated_reputation: string;
+    evaluated_at: string;
+  }[];
+};
+
+function ReputationCard() {
+  const [profile, setProfile] = useState<Reputation | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/supply-chain/supplier/reputation", {
+      cache: "no-store", signal: controller.signal,
+    }).then(async response => {
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (!controller.signal.aborted) setProfile(data);
+    }).catch(() => {
+      if (!controller.signal.aborted) setFailed(true);
+    });
+    return () => controller.abort();
+  }, []);
+
+  return (
+    <section className="registration-card">
+      <h2 className="text-xl font-semibold">Supplier reputation</h2>
+      {failed && <p role="alert">Unable to load reputation. Try refreshing.</p>}
+      {!failed && !profile && <p>Loading reputation…</p>}
+      {profile && <>
+        <dl className="grid grid-cols-[1fr_auto] gap-3 my-6 text-sm">
+          <dt>Current reputation</dt><dd>{profile.current_reputation} / 100</dd>
+          <dt>Completed batches</dt><dd>{profile.completed_batches}</dd>
+          <dt>Eligible orders awaiting a batch</dt><dd>{profile.eligible_unbatched}</dd>
+        </dl>
+        {profile.history.length > 0 && <details>
+          <summary className="cursor-pointer">Reputation history</summary>
+          <ol className="max-h-72 overflow-auto divide-y text-sm">
+            {profile.history.map(batch => (
+              <li key={batch.batch_number} className="py-3">
+                <strong>Batch #{batch.batch_number} · {batch.previous_reputation} → {batch.updated_reputation}</strong>
+                <p>{batch.order_count} orders · Mean {batch.batch_score}</p>
+                <time dateTime={batch.evaluated_at}>{new Date(batch.evaluated_at).toLocaleString()}</time>
+              </li>
+            ))}
+          </ol>
+        </details>}
+      </>}
+    </section>
+  );
+}
+
 export default function SupplierOrdersPage() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState("");
@@ -93,10 +152,11 @@ export default function SupplierOrdersPage() {
             only after the buyer receives the goods.
           </p>
           <button className="back-link mt-6" onClick={reload} disabled={!!pending}>
-            Refresh orders
+            Refresh orders and reputation
           </button>
         </div>
         <div className="grid min-w-0 gap-6 self-start" aria-live="polite">
+          <ReputationCard key={refresh} />
           {error && <p className="registration-error" role="alert">{error}</p>}
           {!error && !orders && <p>Loading orders…</p>}
           {orders?.length === 0 && <p>No purchase orders assigned yet.</p>}

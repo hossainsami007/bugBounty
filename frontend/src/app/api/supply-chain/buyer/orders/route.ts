@@ -6,6 +6,8 @@ import { z } from "zod";
 import { database } from "@/lib/database";
 import { performanceScore } from "@/lib/order-performance";
 
+import { lockSupplierForReputation } from "@/lib/supplier-reputation";
+
 export const runtime = "nodejs";
 
 const id = z.string().regex(/^[1-9]\d{0,18}$/)
@@ -96,12 +98,16 @@ async function recordDecision(session: z.infer<typeof sessionSchema>, input: z.i
 
     // Serialize both decisions on the order, even when no performance row exists.
     const { rows: [order] } = await client.query(
-      "SELECT id, status FROM purchase_orders WHERE id = $1 AND buyer_id = $2 FOR UPDATE",
+      "SELECT id, supplier_id, status FROM purchase_orders WHERE id = $1 AND buyer_id = $2 FOR UPDATE",
       [input.orderId, session.participantId]
     );
     if (!order) return failure(404, "Purchase order not found.");
     if (order.status !== "delivered") return failure(409, "Only delivered orders can be reviewed.");
 
+    // Lock order: buyer, delivered order, supplier, then performance rows.
+    // The processor never locks other purchase orders.
+    const processBatches = input.action === "verify"
+      ? await lockSupplierForReputation(client, order.supplier_id) : null;
     const indicators = input.action === "verify"
       ? [input.deliveryOnTime, input.qualityAccepted, input.quantityAccepted,
          performanceScore(input.deliveryOnTime, input.qualityAccepted, input.quantityAccepted)]
@@ -111,7 +117,7 @@ async function recordDecision(session: z.infer<typeof sessionSchema>, input: z.i
       `INSERT INTO order_performance AS p
          (order_id, verification_status, delivery_on_time, quality_accepted,
           quantity_accepted, performance_score, verified_at)
-       VALUES ($1, $2::varchar, $3, $4, $5, $6, CASE WHEN $2::varchar = 'verified' THEN NOW() END)
+       VALUES ($1, $2::varchar, $3, $4, $5, $6, CASE WHEN $2::varchar = 'verified' THEN clock_timestamp() END)
        ON CONFLICT (order_id) DO UPDATE SET
          verification_status = EXCLUDED.verification_status,
          delivery_on_time = EXCLUDED.delivery_on_time,
@@ -128,18 +134,19 @@ async function recordDecision(session: z.infer<typeof sessionSchema>, input: z.i
     );
     if (!performance) return failure(409, "This decision has already been recorded.");
 
-    if (input.action === "verify") {
+    if (processBatches) {
       const changed = await client.query(
         `UPDATE purchase_orders SET status = 'completed'
          WHERE id = $1 AND buyer_id = $2 AND status = 'delivered'`,
         [order.id, session.participantId]
       );
       if (changed.rowCount !== 1) return failure(409, "Order could not be completed.");
+      await processBatches();
       order.status = "completed";
     }
     await client.query("COMMIT");
     committed = true;
-    return NextResponse.json({ success: true, order: { ...order, ...performance } });
+    return NextResponse.json({ success: true, order: { id: order.id, status: order.status, ...performance } });
   } finally {
     try {
       if (!committed) await client.query("ROLLBACK");
