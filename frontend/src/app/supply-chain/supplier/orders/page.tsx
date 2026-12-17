@@ -1,0 +1,137 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+type Order = {
+  id: string;
+  buyer_id: string;
+  product_name: string;
+  quantity: number;
+  expected_delivery_date: string;
+  status: "created" | "accepted" | "delivered" | "completed" | "cancelled";
+};
+
+const endpoint = "/api/supply-chain/supplier/orders";
+
+export default function SupplierOrdersPage() {
+  const [orders, setOrders] = useState<Order[] | null>(null);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState<string | null>(null);
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadOrders() {
+      try {
+        const response = await fetch(endpoint, {
+          credentials: "same-origin",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const result = await response.json();
+        if (controller.signal.aborted) return;
+        if (response.ok) setOrders(result.orders);
+        else setError(result.message);
+      } catch {
+        if (!controller.signal.aborted) setError("Unable to load orders.");
+      }
+    }
+    loadOrders();
+    return () => controller.abort();
+  }, [refresh]);
+
+  function reload() {
+    setOrders(null);
+    setError("");
+    setRefresh((value) => value + 1);
+  }
+
+  async function updateOrder(orderId: string, action: "accept" | "deliver") {
+    if (pending) return;
+    setPending(orderId);
+    setError("");
+    try {
+      const response = await fetch(endpoint, {
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId, action }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setOrders(null);
+        setError(result.message);
+        return;
+      }
+      setOrders((current) => current?.map((order) =>
+        order.id === orderId ? { ...order, status: result.order.status } : order
+      ) ?? null);
+    } catch {
+      setOrders(null);
+      setError("Update could not be confirmed. Refresh to check the order.");
+    } finally {
+      setPending(null);
+    }
+  }
+
+  return (
+    <main className="registration-page">
+      <header className="registration-header">
+        <div className="registration-wordmark">
+          <span>SC</span>
+          <div><strong>SUPPLYCHAIN</strong><small>BLOCKCHAIN NETWORK</small></div>
+        </div>
+        <Link href="/" className="back-link">BACK TO HOME</Link>
+      </header>
+      <section className="registration-layout">
+        <div className="registration-intro">
+          <p className="registration-number">02 / SUPPLIER</p>
+          <h1>Purchase<br /><em>Orders</em></h1>
+          <p className="registration-copy">
+            Accept an order to confirm you can fulfill it. Mark it as delivered
+            only after the buyer receives the goods.
+          </p>
+          <button className="back-link mt-6" onClick={reload} disabled={!!pending}>
+            Refresh orders
+          </button>
+        </div>
+        <div className="grid min-w-0 gap-6 self-start" aria-live="polite">
+          {error && <p className="registration-error" role="alert">{error}</p>}
+          {!error && !orders && <p>Loading orders…</p>}
+          {orders?.length === 0 && <p>No purchase orders assigned yet.</p>}
+          {orders?.map((order) => {
+            const action = order.status === "created" ? "accept"
+              : order.status === "accepted" ? "deliver" : null;
+            return (
+              <article className="registration-card wrap-anywhere" key={order.id}>
+                <div className="registration-card-title">
+                  <div>
+                    <p>ORDER #{order.id}</p>
+                    <h2>{order.product_name}</h2>
+                  </div>
+                  <span>{order.status.toUpperCase()}</span>
+                </div>
+                <dl className="grid grid-cols-2 gap-3 my-6 text-sm">
+                  <dt>Buyer ID</dt><dd>{order.buyer_id}</dd>
+                  <dt>Quantity</dt><dd>{order.quantity}</dd>
+                  <dt>Expected delivery</dt><dd>{order.expected_delivery_date}</dd>
+                </dl>
+                {action && (
+                  <button
+                    className="registration-submit"
+                    disabled={pending !== null}
+                    onClick={() => updateOrder(order.id, action)}
+                  >
+                    {pending === order.id ? "Updating…" :
+                      action === "accept" ? "Accept Order" : "Mark as Delivered"}
+                  </button>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    </main>
+  );
+}
