@@ -1,4 +1,5 @@
 import type { PoolClient } from "pg";
+import { enqueueBatch } from "./procurement-audit.ts";
 
 // Provisional implementation settings, not experimental findings.
 export const reputationDefaults = Object.freeze({ k: 3, alpha: 0.5 });
@@ -62,12 +63,14 @@ export async function lockSupplierForReputation(
              completed_batches = added.batch_number FROM added WHERE s.id = $1
            RETURNING s.id
          )
-         SELECT (SELECT count(*)::int FROM linked) AS linked,
+         SELECT added.id::text AS id, $3::numeric::text AS alpha,
+                (SELECT count(*)::int FROM linked) AS linked,
                 EXISTS (SELECT FROM advanced) AS advanced FROM added`,
         [supplierId, k, alpha]
       );
       if (!batch) return;
       if (!batch.advanced || batch.linked !== k) throw new Error("Incomplete reputation update.");
+      await enqueueBatch(client, batch.id, k, batch.alpha);
     }
   };
 }

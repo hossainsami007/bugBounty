@@ -19,7 +19,7 @@ function docker(...args) {
   }).trim();
 }
 
-export async function withOrderServer(run) {
+export async function withOrderServer(run, beforeAuditMigration) {
   const container = docker("run", "--rm", "-d", "--tmpfs", "/var/lib/postgresql/data",
     "-p", "127.0.0.1::5432", "-e", "POSTGRES_PASSWORD", "postgres:17");
   let app, server, db;
@@ -27,6 +27,7 @@ export async function withOrderServer(run) {
     const port = docker("port", container, "5432/tcp").split(":").pop();
     process.env.DATABASE_URL = `postgres://postgres:${password}@127.0.0.1:${port}/postgres`;
     process.env.AUTH_SESSION_SECRET = secret;
+    process.env.PROCUREMENT_DATASET_NAMESPACE = "synthetic-test-v1";
     process.env.NEXT_TELEMETRY_DISABLED = "1";
     db = new pg.Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 2000 });
     for (let attempt = 0; ; attempt++) {
@@ -48,6 +49,8 @@ export async function withOrderServer(run) {
         (30,'Beta',2,true,true), (40,'Gamma',2,true,true);
     `);
     await db.query(readFileSync("../database/migrations/008_supply_chain_schema.sql", "utf8"));
+    await beforeAuditMigration?.(db);
+    await db.query(readFileSync("../database/migrations/009_procurement_audit_outbox.sql", "utf8"));
 
     app = next({ dev: true, webpack: true, hostname: "127.0.0.1" });
     await app.prepare();
