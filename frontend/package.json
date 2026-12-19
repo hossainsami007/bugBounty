@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "audit:submit": "node scripts/submit-procurement-audit.ts"
   },
   "dependencies": {
     "ethers": "^6.17.0",
