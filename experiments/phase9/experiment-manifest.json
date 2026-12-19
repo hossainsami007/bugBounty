@@ -1,0 +1,796 @@
+{
+  "version": 1,
+  "status": "passed",
+  "startedAt": "2026-12-19T16:00:18.334Z",
+  "baseline": "e91338251cd22010e63846f196a23f6a748620c3",
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "scenarios": [
+    "A",
+    "B",
+    "C"
+  ],
+  "sizes": [
+    1,
+    3,
+    5
+  ],
+  "suppliers": [
+    1,
+    2,
+    3
+  ],
+  "rounds": 60,
+  "alpha": 0.5,
+  "initialReputation": 50,
+  "random": "Mulberry32; common uniform draws by seed, round, supplier and indicator; disruption position from next draw",
+  "plannedTrials": 90,
+  "plannedOrders": 16200,
+  "inputRows": 5400,
+  "inputHash": "469108e7d044d5ba5928bce32ed9939a96d044fa15d081aa9f5ec05de88df388",
+  "trialResults": [
+    {
+      "scenario": "A",
+      "seed": 1,
+      "k": 1,
+      "inputHash": "2de417aee555d1b80fb166d79ddac5669f6010e70342d3bcaf5e9931c586c047",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 1,
+      "k": 3,
+      "inputHash": "2de417aee555d1b80fb166d79ddac5669f6010e70342d3bcaf5e9931c586c047",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 1,
+      "k": 5,
+      "inputHash": "2de417aee555d1b80fb166d79ddac5669f6010e70342d3bcaf5e9931c586c047",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 1,
+      "k": 1,
+      "inputHash": "4c127ab0120a2239cfb48a02f1209d9856095372afd4ebe22c53d08a45dfbe56",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 1,
+      "k": 3,
+      "inputHash": "4c127ab0120a2239cfb48a02f1209d9856095372afd4ebe22c53d08a45dfbe56",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 1,
+      "k": 5,
+      "inputHash": "4c127ab0120a2239cfb48a02f1209d9856095372afd4ebe22c53d08a45dfbe56",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 1,
+      "k": 1,
+      "inputHash": "4d0dc797d556f978b53c5aee674c2a458e3759a4fbff77f35b9459ff2665989e",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 1,
+      "k": 3,
+      "inputHash": "4d0dc797d556f978b53c5aee674c2a458e3759a4fbff77f35b9459ff2665989e",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 1,
+      "k": 5,
+      "inputHash": "4d0dc797d556f978b53c5aee674c2a458e3759a4fbff77f35b9459ff2665989e",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 2,
+      "k": 1,
+      "inputHash": "07c17670c2bb139261acd85edf4b1cf98390496783d2a3b95a5208dd9c86a327",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 2,
+      "k": 3,
+      "inputHash": "07c17670c2bb139261acd85edf4b1cf98390496783d2a3b95a5208dd9c86a327",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 2,
+      "k": 5,
+      "inputHash": "07c17670c2bb139261acd85edf4b1cf98390496783d2a3b95a5208dd9c86a327",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 2,
+      "k": 1,
+      "inputHash": "32f63f27029f78394739f0e9e159f75128b93d44f09132545bb0d79549d636db",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 2,
+      "k": 3,
+      "inputHash": "32f63f27029f78394739f0e9e159f75128b93d44f09132545bb0d79549d636db",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 2,
+      "k": 5,
+      "inputHash": "32f63f27029f78394739f0e9e159f75128b93d44f09132545bb0d79549d636db",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 2,
+      "k": 1,
+      "inputHash": "9988cb642061111ee61d37a07f0f807e27ac1aa0ccbd5232e283d41c95192d53",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 2,
+      "k": 3,
+      "inputHash": "9988cb642061111ee61d37a07f0f807e27ac1aa0ccbd5232e283d41c95192d53",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 2,
+      "k": 5,
+      "inputHash": "9988cb642061111ee61d37a07f0f807e27ac1aa0ccbd5232e283d41c95192d53",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 3,
+      "k": 1,
+      "inputHash": "9d10dc4889ab74361180c92254af32119bfa21a8b818f2e69fff48dcb9a243d7",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 3,
+      "k": 3,
+      "inputHash": "9d10dc4889ab74361180c92254af32119bfa21a8b818f2e69fff48dcb9a243d7",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 3,
+      "k": 5,
+      "inputHash": "9d10dc4889ab74361180c92254af32119bfa21a8b818f2e69fff48dcb9a243d7",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 3,
+      "k": 1,
+      "inputHash": "e15f02a002305955b3655b4fd46efac8143cd475db609101880fa108b1e87a40",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 3,
+      "k": 3,
+      "inputHash": "e15f02a002305955b3655b4fd46efac8143cd475db609101880fa108b1e87a40",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 3,
+      "k": 5,
+      "inputHash": "e15f02a002305955b3655b4fd46efac8143cd475db609101880fa108b1e87a40",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 3,
+      "k": 1,
+      "inputHash": "5eb849587106399803934f759c3abd812e9d1c3a675e4495c0522021f52dd64a",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 3,
+      "k": 3,
+      "inputHash": "5eb849587106399803934f759c3abd812e9d1c3a675e4495c0522021f52dd64a",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 3,
+      "k": 5,
+      "inputHash": "5eb849587106399803934f759c3abd812e9d1c3a675e4495c0522021f52dd64a",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 4,
+      "k": 1,
+      "inputHash": "778de0a3f625d011a919942eccf75040598e08ef02877b27383b482b5e9ddf6d",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 4,
+      "k": 3,
+      "inputHash": "778de0a3f625d011a919942eccf75040598e08ef02877b27383b482b5e9ddf6d",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 4,
+      "k": 5,
+      "inputHash": "778de0a3f625d011a919942eccf75040598e08ef02877b27383b482b5e9ddf6d",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 4,
+      "k": 1,
+      "inputHash": "1bbf32d4f61835f8f8067ed91428af56bdea95dec82daca7e849fb93c417dca9",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 4,
+      "k": 3,
+      "inputHash": "1bbf32d4f61835f8f8067ed91428af56bdea95dec82daca7e849fb93c417dca9",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 4,
+      "k": 5,
+      "inputHash": "1bbf32d4f61835f8f8067ed91428af56bdea95dec82daca7e849fb93c417dca9",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 4,
+      "k": 1,
+      "inputHash": "01bb1fa15969a2696a935802306a22c5dafeec21b30a7264ae2a03e31a2fa0cc",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 4,
+      "k": 3,
+      "inputHash": "01bb1fa15969a2696a935802306a22c5dafeec21b30a7264ae2a03e31a2fa0cc",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 4,
+      "k": 5,
+      "inputHash": "01bb1fa15969a2696a935802306a22c5dafeec21b30a7264ae2a03e31a2fa0cc",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 5,
+      "k": 1,
+      "inputHash": "d7ebe9ad1b3ceefc61d69c8e2e730fa1f3a618858a8e3fb5c7a6056cbeb34a96",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 5,
+      "k": 3,
+      "inputHash": "d7ebe9ad1b3ceefc61d69c8e2e730fa1f3a618858a8e3fb5c7a6056cbeb34a96",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 5,
+      "k": 5,
+      "inputHash": "d7ebe9ad1b3ceefc61d69c8e2e730fa1f3a618858a8e3fb5c7a6056cbeb34a96",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 5,
+      "k": 1,
+      "inputHash": "96e40deb5ed9ce6bc3c13f5bbf18f00026673372205ab353a8b152cf85c6fb40",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 5,
+      "k": 3,
+      "inputHash": "96e40deb5ed9ce6bc3c13f5bbf18f00026673372205ab353a8b152cf85c6fb40",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 5,
+      "k": 5,
+      "inputHash": "96e40deb5ed9ce6bc3c13f5bbf18f00026673372205ab353a8b152cf85c6fb40",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 5,
+      "k": 1,
+      "inputHash": "436286bbbc0e70af55182a08d2fc77e0011b0672b4d0b858dae6e69980ec7073",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 5,
+      "k": 3,
+      "inputHash": "436286bbbc0e70af55182a08d2fc77e0011b0672b4d0b858dae6e69980ec7073",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 5,
+      "k": 5,
+      "inputHash": "436286bbbc0e70af55182a08d2fc77e0011b0672b4d0b858dae6e69980ec7073",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 6,
+      "k": 1,
+      "inputHash": "6c8160eee52a0747c395eeaa4ef1dbae94096df4f769068f78216dcdc834b3fd",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 6,
+      "k": 3,
+      "inputHash": "6c8160eee52a0747c395eeaa4ef1dbae94096df4f769068f78216dcdc834b3fd",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 6,
+      "k": 5,
+      "inputHash": "6c8160eee52a0747c395eeaa4ef1dbae94096df4f769068f78216dcdc834b3fd",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 6,
+      "k": 1,
+      "inputHash": "4797a46c39df57cce41f5826417f165e0b106c0544609a31a7e328988ea62483",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 6,
+      "k": 3,
+      "inputHash": "4797a46c39df57cce41f5826417f165e0b106c0544609a31a7e328988ea62483",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 6,
+      "k": 5,
+      "inputHash": "4797a46c39df57cce41f5826417f165e0b106c0544609a31a7e328988ea62483",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 6,
+      "k": 1,
+      "inputHash": "6de5207db64c8879b82fe2fa9f903afa8bd6fab75803ee18b93a87248eac0b9b",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 6,
+      "k": 3,
+      "inputHash": "6de5207db64c8879b82fe2fa9f903afa8bd6fab75803ee18b93a87248eac0b9b",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 6,
+      "k": 5,
+      "inputHash": "6de5207db64c8879b82fe2fa9f903afa8bd6fab75803ee18b93a87248eac0b9b",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 7,
+      "k": 1,
+      "inputHash": "ccc7784089c7ad6dffc96bc074e56ee4ec6e501048445ddf830901fb709e72a2",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 7,
+      "k": 3,
+      "inputHash": "ccc7784089c7ad6dffc96bc074e56ee4ec6e501048445ddf830901fb709e72a2",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 7,
+      "k": 5,
+      "inputHash": "ccc7784089c7ad6dffc96bc074e56ee4ec6e501048445ddf830901fb709e72a2",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 7,
+      "k": 1,
+      "inputHash": "01db0b07b38bcb74c34613366fdd6846cedd4e84dcb04f2b01da5b686dd5327e",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 7,
+      "k": 3,
+      "inputHash": "01db0b07b38bcb74c34613366fdd6846cedd4e84dcb04f2b01da5b686dd5327e",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 7,
+      "k": 5,
+      "inputHash": "01db0b07b38bcb74c34613366fdd6846cedd4e84dcb04f2b01da5b686dd5327e",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 7,
+      "k": 1,
+      "inputHash": "91984590dfdd0d37fd45c97b2c723f1cbd1f2de4a9ac15138a5577aa9c2a33b8",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 7,
+      "k": 3,
+      "inputHash": "91984590dfdd0d37fd45c97b2c723f1cbd1f2de4a9ac15138a5577aa9c2a33b8",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 7,
+      "k": 5,
+      "inputHash": "91984590dfdd0d37fd45c97b2c723f1cbd1f2de4a9ac15138a5577aa9c2a33b8",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 8,
+      "k": 1,
+      "inputHash": "feea06ef93f0c9430473ae4667654fa30fe5fc1454ec9b6b345837e9f61d591a",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 8,
+      "k": 3,
+      "inputHash": "feea06ef93f0c9430473ae4667654fa30fe5fc1454ec9b6b345837e9f61d591a",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 8,
+      "k": 5,
+      "inputHash": "feea06ef93f0c9430473ae4667654fa30fe5fc1454ec9b6b345837e9f61d591a",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 8,
+      "k": 1,
+      "inputHash": "7bf5c7876a3547522792a7b7214cb644e94a2627ca69372b6870232955b9d994",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 8,
+      "k": 3,
+      "inputHash": "7bf5c7876a3547522792a7b7214cb644e94a2627ca69372b6870232955b9d994",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 8,
+      "k": 5,
+      "inputHash": "7bf5c7876a3547522792a7b7214cb644e94a2627ca69372b6870232955b9d994",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 8,
+      "k": 1,
+      "inputHash": "c6d0a0fdbf0943ffc036dd4c69c4315a342c517b4de208aee17866f550aec146",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 8,
+      "k": 3,
+      "inputHash": "c6d0a0fdbf0943ffc036dd4c69c4315a342c517b4de208aee17866f550aec146",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 8,
+      "k": 5,
+      "inputHash": "c6d0a0fdbf0943ffc036dd4c69c4315a342c517b4de208aee17866f550aec146",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 9,
+      "k": 1,
+      "inputHash": "e3ec80d4e0b11b685b7dd96542da296d99941d938af2684e34a8885549e99f44",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 9,
+      "k": 3,
+      "inputHash": "e3ec80d4e0b11b685b7dd96542da296d99941d938af2684e34a8885549e99f44",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 9,
+      "k": 5,
+      "inputHash": "e3ec80d4e0b11b685b7dd96542da296d99941d938af2684e34a8885549e99f44",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 9,
+      "k": 1,
+      "inputHash": "a75eafd34330a5a28c37ea310e2138e69fd4a69c8480e8b87177083bf6caca50",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 9,
+      "k": 3,
+      "inputHash": "a75eafd34330a5a28c37ea310e2138e69fd4a69c8480e8b87177083bf6caca50",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 9,
+      "k": 5,
+      "inputHash": "a75eafd34330a5a28c37ea310e2138e69fd4a69c8480e8b87177083bf6caca50",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 9,
+      "k": 1,
+      "inputHash": "8c32c8b6e3509a33273afe8a739428a924c629b518fc13b020317a09e816a216",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 9,
+      "k": 3,
+      "inputHash": "8c32c8b6e3509a33273afe8a739428a924c629b518fc13b020317a09e816a216",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 9,
+      "k": 5,
+      "inputHash": "8c32c8b6e3509a33273afe8a739428a924c629b518fc13b020317a09e816a216",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 10,
+      "k": 1,
+      "inputHash": "1af28a1e03e8ae3f22c6208ef34c0b78e9d5ba2837055a0d4b9b9e0c209c94e3",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 10,
+      "k": 3,
+      "inputHash": "1af28a1e03e8ae3f22c6208ef34c0b78e9d5ba2837055a0d4b9b9e0c209c94e3",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "A",
+      "seed": 10,
+      "k": 5,
+      "inputHash": "1af28a1e03e8ae3f22c6208ef34c0b78e9d5ba2837055a0d4b9b9e0c209c94e3",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 10,
+      "k": 1,
+      "inputHash": "55778f50eaac4a0f0a155c677240f80c5f222fd23d16157f9d2305fa76344215",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 10,
+      "k": 3,
+      "inputHash": "55778f50eaac4a0f0a155c677240f80c5f222fd23d16157f9d2305fa76344215",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "B",
+      "seed": 10,
+      "k": 5,
+      "inputHash": "55778f50eaac4a0f0a155c677240f80c5f222fd23d16157f9d2305fa76344215",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 10,
+      "k": 1,
+      "inputHash": "910219613689d4ed4842fafea6697d54e0be1574045a3cbec4f81b2274d3ad24",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 10,
+      "k": 3,
+      "inputHash": "910219613689d4ed4842fafea6697d54e0be1574045a3cbec4f81b2274d3ad24",
+      "orders": 180,
+      "status": "passed"
+    },
+    {
+      "scenario": "C",
+      "seed": 10,
+      "k": 5,
+      "inputHash": "910219613689d4ed4842fafea6697d54e0be1574045a3cbec4f81b2274d3ad24",
+      "orders": 180,
+      "status": "passed"
+    }
+  ],
+  "definitions": {
+    "observation": "One round contains one verified order per supplier in stable supplier-ID order; rank measured after all three complete, including initial round 0.",
+    "stableReputationSD": "Sample SD over rounds 1-60 in A, 1 through disruption round minus one in B, and 1-20 in C.",
+    "meanAbsoluteChange": "Mean absolute change across 60 own-order updates, including zero-change steps and the initial 50.",
+    "expectedScore": "Known synthetic probability times 100; forced failure has expected score 0 in its affected order.",
+    "topAgreement": "Fraction of 60 rounds with top supplier A, except C rounds 21-40 where supplier B is the expected top; B's isolated shock does not change the underlying best supplier.",
+    "detection": "Supplier 2 top-ranked for three consecutive rounds within 21-40; inclusive delay from round 21 to confirmation; censored if absent.",
+    "recovery": "After a confirmed detection, supplier 1 top-ranked for three consecutive rounds within 41-60; inclusive delay from round 41; censored if absent, not applicable if detection absent.",
+    "rankChanges": "Number of rank transitions, including from the initial deterministic ID tie-break.",
+    "aggregation": "Trial-level mean and sample SD across seeds; censored and not-applicable delays excluded from observed-delay means, counts retained; paired k differences include only jointly observed values."
+  },
+  "databaseVersion": "17.12 (Debian 17.12-1.pgdg13+1)",
+  "representative": {
+    "status": "passed",
+    "verifiedOrders": 3,
+    "rankingMatchesExactSQL": true,
+    "finalRank": [
+      {
+        "supplier": "2",
+        "reputation": "75.00"
+      },
+      {
+        "supplier": "1",
+        "reputation": "50.00"
+      },
+      {
+        "supplier": "3",
+        "reputation": "50.00"
+      }
+    ]
+  },
+  "processedOrders": 16200,
+  "completedAt": "2026-12-19T16:02:33.093Z"
+}
