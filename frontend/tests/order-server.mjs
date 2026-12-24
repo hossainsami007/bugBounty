@@ -12,6 +12,22 @@ import pg from "pg";
 
 const secret = randomBytes(32).toString("hex");
 const password = randomBytes(24).toString("hex");
+const fixtures = new Map(["buyer", "alpha", "beta", "gamma", "other", "inactive", "pending", "wrong", "missing"]
+  .map((label, i) => [label, "0x" + (i + 10).toString(16).padStart(2, "0").repeat(20)]));
+const wallet = label => fixtures.get(label.toLowerCase()) ?? label;
+
+// The shared harness accepts fixture names in both signed sessions and direct
+// ranking lookups. Bind them to the same synthetic address, leaving SQL intact.
+class FixtureClient extends pg.Client {
+  query(sql, values, callback) {
+    if (typeof sql === "string" && sql.includes("LOWER(wallet_address) = LOWER($2)") &&
+        Array.isArray(values) && typeof values[1] === "string" && fixtures.has(values[1])) {
+      values = [...values];
+      values[1] = wallet(values[1]);
+    }
+    return super.query(sql, values, callback);
+  }
+}
 function docker(...args) {
   return execFileSync("docker", args, {
     encoding: "utf8",
@@ -19,8 +35,8 @@ function docker(...args) {
   }).trim();
 }
 
-export async function withOrderServer(run, beforeAuditMigration) {
-  const container = docker("run", "--rm", "-d", "--tmpfs", "/var/lib/postgresql/data",
+export async function withOrderServer(run, beforeAuditMigration, initialize) {
+  const container = docker("run", "--rm", "--pull=never", "-d", "--tmpfs", "/var/lib/postgresql/data",
     "-p", "127.0.0.1::5432", "-e", "POSTGRES_PASSWORD", "postgres:17");
   let app, server, db;
   try {
@@ -29,7 +45,8 @@ export async function withOrderServer(run, beforeAuditMigration) {
     process.env.AUTH_SESSION_SECRET = secret;
     process.env.PROCUREMENT_DATASET_NAMESPACE = "synthetic-test-v1";
     process.env.NEXT_TELEMETRY_DISABLED = "1";
-    db = new pg.Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 2000 });
+    db = new pg.Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 2000,
+      Client: initialize ? pg.Client : FixtureClient });
     for (let attempt = 0; ; attempt++) {
       try {
         await db.query("SELECT 1");
@@ -39,18 +56,22 @@ export async function withOrderServer(run, beforeAuditMigration) {
         await delay(500);
       }
     }
-    await db.query(`
+    if (initialize) {
+      await initialize(db);
+    } else {
+      await db.query(`
       CREATE TABLE participants (
         id bigint PRIMARY KEY, wallet_address text, participant_type integer,
         active boolean, verified boolean
       );
-      INSERT INTO participants VALUES
-        (10,'Buyer',1,true,true), (20,'Alpha',2,true,true),
-        (30,'Beta',2,true,true), (40,'Gamma',2,true,true);
     `);
-    await db.query(readFileSync("../database/migrations/008_supply_chain_schema.sql", "utf8"));
-    await beforeAuditMigration?.(db);
-    await db.query(readFileSync("../database/migrations/009_procurement_audit_outbox.sql", "utf8"));
+      await db.query(`INSERT INTO participants VALUES
+        (10,$1,1,true,true), (20,$2,2,true,true), (30,$3,2,true,true), (40,$4,2,true,true)`,
+      ["buyer", "alpha", "beta", "gamma"].map(wallet));
+      await db.query(readFileSync("../database/migrations/008_supply_chain_schema.sql", "utf8"));
+      await beforeAuditMigration?.(db);
+      await db.query(readFileSync("../database/migrations/009_procurement_audit_outbox.sql", "utf8"));
+    }
 
     app = next({ dev: true, webpack: true, hostname: "127.0.0.1" });
     await app.prepare();
@@ -59,9 +80,10 @@ export async function withOrderServer(run, beforeAuditMigration) {
     const base = `http://127.0.0.1:${server.address().port}`;
     const path = "/api/supply-chain/supplier/orders";
     async function session(participantId, walletAddress, role = "bug_hunter", expiry = "5m") {
-      return new SignJWT({ participantId, walletAddress, role })
-        .setProtectedHeader({ alg: "HS256" }).setExpirationTime(expiry)
-        .sign(new TextEncoder().encode(secret));
+      const jwt = new SignJWT({ participantId, walletAddress: typeof walletAddress === "string" ? wallet(walletAddress) : walletAddress, role })
+        .setProtectedHeader({ alg: "HS256" });
+      if (expiry !== null) jwt.setExpirationTime(expiry);
+      return jwt.sign(new TextEncoder().encode(secret));
     }
     const buyer = await session("10", "buyer", "company");
     const alpha = await session("20", "alpha");
@@ -81,7 +103,7 @@ export async function withOrderServer(run, beforeAuditMigration) {
       assert.equal(result.success, expected < 300);
       return result;
     }
-    await run({ db, base, path, session, request, buyer, alpha, beta });
+    await run({ db, base, path, session, request, buyer, alpha, beta, wallet });
   } catch (error) {
     console.error(error.message.replaceAll(password, "[redacted]"));
     process.exitCode = 1;

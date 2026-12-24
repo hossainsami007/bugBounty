@@ -278,16 +278,8 @@ export async function POST(
         status: 201,
       }
     );
-  } catch (error: unknown) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Unknown server error";
-
-    console.error(
-      "Challenge creation failed:",
-      message
-    );
+  } catch {
+    console.error("Challenge creation failed.");
 
     return NextResponse.json(
       {

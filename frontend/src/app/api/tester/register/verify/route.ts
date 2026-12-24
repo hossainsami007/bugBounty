@@ -1,3 +1,4 @@
+import type { PoolClient } from "pg";
 import { ethers } from "ethers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -53,17 +54,13 @@ type ChallengeRow = {
 export async function POST(
 request:Request
 ):Promise<NextResponse>{
-
-
-const client =
-await database.connect();
-
-
-try {
+  let client: PoolClient | undefined;
+  try {
+    client = await database.connect();
 
 
 const body =
-await request.json();
+await request.json().catch(() => null);
 
 
 const validation =
@@ -430,40 +427,24 @@ status:201
 
 
 }
-catch(error){
-
-await client.query("ROLLBACK");
-
-
-console.error(
-"Tester registration failed:",
-error
-);
-
-
-return NextResponse.json(
-{
-success:false,
-message:
-error instanceof Error
-?
-error.message
-:
-"Tester registration failed."
-},
-{
-status:500
+catch (error: unknown) {
+  try {
+    await client?.query("ROLLBACK");
+  } catch {
+    // Do not expose database failure details.
+  }
+  if ((error as { code?: string } | null)?.code === "23505") {
+    return NextResponse.json(
+      { success: false, message: "Registration conflicts with an existing account." },
+      { status: 409 }
+    );
+  }
+  console.error("Tester registration failed.");
+  return NextResponse.json(
+    { success: false, message: "Tester registration failed." },
+    { status: 500 }
+  );
+} finally {
+  client?.release();
 }
-);
-
-
-}
-
-finally{
-
-client.release();
-
-}
-
-
 }

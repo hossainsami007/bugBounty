@@ -1,7 +1,5 @@
-
-import { cookies } from "next/headers";
+import { supplierSession, supplierAccountQuery } from "@/lib/supplier-session";
 import { NextResponse } from "next/server";
-import { jwtVerify } from "jose";
 import { z } from "zod";
 
 import { database } from "@/lib/database";
@@ -14,64 +12,12 @@ const supplierSchema = z.object({
   availableCapacity: z.number().int().min(0),
 });
 
-type ParticipantRow = {
-  id: string;
-  wallet_address: string;
-  participant_type: number;
-  active: boolean;
-  verified: boolean;
-};
-
 export async function POST(request: Request) {
   try {
-    const sessionSecret = process.env.AUTH_SESSION_SECRET;
+    const session = await supplierSession();
+    if (session instanceof NextResponse) return session;
 
-    if (!sessionSecret) {
-      throw new Error("AUTH_SESSION_SECRET is missing");
-    }
-
-    const token = (await cookies()).get(
-      "bugbounty_session"
-    )?.value;
-
-    if (!token) {
-      return NextResponse.json(
-        { success: false, message: "Login required." },
-        { status: 401 }
-      );
-    }
-
-    let payload;
-
-    try {
-      const verified = await jwtVerify(
-        token,
-        new TextEncoder().encode(sessionSecret),
-        { algorithms: ["HS256"] }
-      );
-
-      payload = verified.payload;
-    } catch {
-      return NextResponse.json(
-        { success: false, message: "Invalid session." },
-        { status: 401 }
-      );
-    }
-
-    if (
-      typeof payload.participantId !== "string" ||
-      typeof payload.walletAddress !== "string" ||
-      !["tester", "bug_hunter"].includes(
-        String(payload.role)
-      )
-    ) {
-      return NextResponse.json(
-        { success: false, message: "Supplier access required." },
-        { status: 403 }
-      );
-    }
-
-    const body: unknown = await request.json();
+    const body: unknown = await request.json().catch(() => null);
     const validation = supplierSchema.safeParse(body);
 
     if (!validation.success) {
@@ -85,31 +31,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const participant = await database.query<ParticipantRow>(
-      `SELECT id, wallet_address, participant_type,
-              active, verified
-       FROM participants
-       WHERE id = $1
-       LIMIT 1`,
-      [payload.participantId]
-    );
-
-    const account = participant.rows[0];
-
-    if (
-      !account ||
-      Number(account.participant_type) !== 2 ||
-      !account.active ||
-      !account.verified ||
-      account.wallet_address.toLowerCase() !==
-        payload.walletAddress.toLowerCase()
-    ) {
-      return NextResponse.json(
-        { success: false, message: "Supplier not authorized." },
-        { status: 403 }
-      );
-    }
-
     const {
       supplierName,
       productCategory,
@@ -117,26 +38,32 @@ export async function POST(request: Request) {
     } = validation.data;
 
     const result = await database.query(
-      `INSERT INTO supplier_profiles (
+      `WITH account AS (${supplierAccountQuery} FOR SHARE), registered AS (
+       INSERT INTO supplier_profiles (
          participant_id,
          supplier_name,
          product_category,
          available_capacity
        )
-       VALUES ($1, $2, $3, $4)
+       SELECT id, $3, $4, $5 FROM account
        ON CONFLICT (participant_id) DO NOTHING
        RETURNING id, participant_id, supplier_name,
                  product_category, available_capacity,
-                 current_reputation, completed_batches`,
+                 current_reputation, completed_batches
+       ) SELECT registered.* FROM account LEFT JOIN registered ON TRUE`,
       [
-        account.id,
+        session.participantId,
+        session.walletAddress,
         supplierName,
         productCategory,
         availableCapacity,
       ]
     );
 
-    if (result.rowCount !== 1) {
+    if (!result.rowCount) {
+      return NextResponse.json({ success: false, message: "Supplier not authorized." }, { status: 403 });
+    }
+    if (!result.rows[0].id) {
       return NextResponse.json(
         {
           success: false,
@@ -154,8 +81,8 @@ export async function POST(request: Request) {
       },
       { status: 201 }
     );
-  } catch (error) {
-    console.error("Supplier registration error:", error);
+  } catch {
+    console.error("Supplier registration failed.");
 
     return NextResponse.json(
       {

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { withOrderServer } from "./order-server.mjs";
 
-await withOrderServer(async ({ db, base, session, request, buyer, alpha, beta }) => {
+await withOrderServer(async ({ db, base, session, request, buyer, alpha, beta, wallet }) => {
   const path = "/api/supply-chain/buyer/orders";
   const review = (body, expected = 200, token = buyer) => request(token, body, expected, path);
   const list = async token => (await review(undefined, 200, token)).orders;
@@ -14,7 +14,7 @@ await withOrderServer(async ({ db, base, session, request, buyer, alpha, beta })
     "SELECT current_reputation, completed_batches FROM supplier_profiles WHERE id = 1"
   )).rows[0];
   await db.query(`INSERT INTO participants VALUES
-    (11,'Other',1,true,true),(12,'Inactive',1,false,true),(13,'Pending',1,true,false)`);
+    (11,$1,1,true,true),(12,$2,1,false,true),(13,$3,1,true,false)`, ["other", "inactive", "pending"].map(wallet));
   const other = await session("11", "other", "company");
   assert.deepEqual(await list(buyer), []);
   await request(alpha, {

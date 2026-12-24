@@ -16,8 +16,17 @@ export async function POST(
   request: Request
 ): Promise<NextResponse> {
 
+  try {
+    return await createChallenge(request);
+  } catch {
+    console.error("Tester registration challenge failed.");
+    return NextResponse.json({ success: false, message: "Registration challenge failed." }, { status: 500 });
+  }
+}
+
+async function createChallenge(request: Request) {
   const body: unknown =
-    await request.json();
+    await request.json().catch(() => null);
 
   const result =
     schema.safeParse(body);

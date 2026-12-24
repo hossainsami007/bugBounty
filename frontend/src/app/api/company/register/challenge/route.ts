@@ -304,16 +304,8 @@ export async function POST(
         status: 201,
       }
     );
-  } catch (error: unknown) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Unknown server error";
-
-    console.error(
-      "Company registration challenge failed:",
-      message
-    );
+  } catch {
+    console.error("Company registration challenge failed.");
 
     return NextResponse.json(
       {

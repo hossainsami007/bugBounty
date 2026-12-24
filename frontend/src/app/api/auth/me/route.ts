@@ -1,4 +1,4 @@
-import { jwtVerify } from "jose";
+import { verifyParticipantToken } from "@/lib/participant-session";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
@@ -78,46 +78,11 @@ Promise<NextResponse> {
      * Verify that the JWT was created by our backend
      * and has not expired or been modified.
      */
-    let payload;
-
-    try {
-      const result =
-        await jwtVerify(
-          sessionToken,
-          new TextEncoder().encode(
-            sessionSecret
-          ),
-          {
-            algorithms: ["HS256"],
-          }
-        );
-
-      payload = result.payload;
-    } catch {
-      return unauthorized(
-        "The company session is invalid or expired."
-      );
+    const claims = await verifyParticipantToken(sessionToken, sessionSecret).catch(() => null);
+    if (!claims?.success || claims.data.role !== "company") {
+      return unauthorized("The company session is invalid or expired.");
     }
-
-    const participantId =
-      payload.participantId;
-
-    const sessionWallet =
-      payload.walletAddress;
-
-    if (
-      (
-        typeof participantId !==
-          "string" &&
-        typeof participantId !==
-          "number"
-      ) ||
-      typeof sessionWallet !== "string"
-    ) {
-      return unauthorized(
-        "The company session is invalid."
-      );
-    }
+    const { participantId, walletAddress: sessionWallet } = claims.data;
 
     /*
      * IMPORTANT:
@@ -227,16 +192,8 @@ Promise<NextResponse> {
           participant.verified,
       },
     });
-  } catch (error: unknown) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Unknown server error";
-
-    console.error(
-      "Session verification failed:",
-      message
-    );
+  } catch {
+    console.error("Session verification failed.");
 
     return NextResponse.json(
       {

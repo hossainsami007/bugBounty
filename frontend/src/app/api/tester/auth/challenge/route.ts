@@ -175,11 +175,8 @@ export async function POST(
         expiresAt: expiresAt.toISOString(),
       },
     });
-  } catch (error: unknown) {
-    console.error(
-      "Tester login challenge failed:",
-      error
-    );
+  } catch {
+    console.error("Tester login challenge failed.");
 
     return NextResponse.json(
       {

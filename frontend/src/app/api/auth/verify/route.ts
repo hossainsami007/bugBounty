@@ -114,6 +114,7 @@ export async function POST(
           ON participants.id =
              login_challenges.participant_id
         WHERE login_challenges.id = $1
+          AND LOWER(participants.wallet_address) = LOWER(login_challenges.wallet_address)
         LIMIT 1;
         `,
         [challengeId]
@@ -375,16 +376,8 @@ participantType === 1
           "Verified Company",
       },
     });
-  } catch (error: unknown) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Unknown server error";
-
-    console.error(
-      "Wallet verification failed:",
-      message
-    );
+  } catch {
+    console.error("Wallet verification failed.");
 
     return NextResponse.json(
       {

@@ -1,3 +1,4 @@
+import type { PoolClient } from "pg";
 import { randomBytes } from "node:crypto";
 
 import { ethers } from "ethers";
@@ -67,9 +68,9 @@ type RegistrationChallengeRow = {
 export async function POST(
   request: Request
 ): Promise<NextResponse> {
-  const client = await database.connect();
-
+  let client: PoolClient | undefined;
   try {
+    client = await database.connect();
     const requestBody: unknown =
       await request.json();
 
@@ -520,7 +521,7 @@ export async function POST(
      * not remain open.
      */
     try {
-      await client.query("ROLLBACK");
+      await client?.query("ROLLBACK");
     } catch {
       // Ignore rollback failure.
     }
@@ -536,7 +537,7 @@ export async function POST(
      *
      * This also protects us against race conditions.
      */
-    if (databaseError.code === "23505") {
+    if (databaseError?.code === "23505") {
       return NextResponse.json(
         {
           success: false,
@@ -550,15 +551,7 @@ export async function POST(
       );
     }
 
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Unknown server error";
-
-    console.error(
-      "Company registration verification failed:",
-      message
-    );
+    console.error("Company registration verification failed.");
 
     return NextResponse.json(
       {
@@ -572,6 +565,6 @@ export async function POST(
       }
     );
   } finally {
-    client.release();
+    client?.release();
   }
 }

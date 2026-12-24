@@ -1,7 +1,5 @@
-
-import { cookies } from "next/headers";
+import { buyerSession, buyerQuery, failure } from "@/lib/buyer-session";
 import { NextResponse } from "next/server";
-import { jwtVerify } from "jose";
 import { z } from "zod";
 
 import { database } from "@/lib/database";
@@ -27,55 +25,8 @@ type OrderRow = {
 
 export async function POST(request: Request) {
   try {
-    const sessionSecret = process.env.AUTH_SESSION_SECRET;
-
-    if (!sessionSecret) {
-      console.error("AUTH_SESSION_SECRET is missing");
-
-      return NextResponse.json(
-        { success: false, message: "Server configuration error." },
-        { status: 500 }
-      );
-    }
-
-    const token = (await cookies()).get(
-      "bugbounty_session"
-    )?.value;
-
-    if (!token) {
-      return NextResponse.json(
-        { success: false, message: "Buyer login required." },
-        { status: 401 }
-      );
-    }
-
-    let payload;
-
-    try {
-      const verified = await jwtVerify(
-        token,
-        new TextEncoder().encode(sessionSecret),
-        { algorithms: ["HS256"] }
-      );
-
-      payload = verified.payload;
-    } catch {
-      return NextResponse.json(
-        { success: false, message: "Invalid or expired session." },
-        { status: 401 }
-      );
-    }
-
-    if (
-      payload.role !== "company" ||
-      typeof payload.participantId !== "string" ||
-      typeof payload.walletAddress !== "string"
-    ) {
-      return NextResponse.json(
-        { success: false, message: "Buyer access required." },
-        { status: 403 }
-      );
-    }
+    const session = await buyerSession();
+    if (session instanceof NextResponse) return session;
 
     let body: unknown;
 
@@ -121,6 +72,7 @@ export async function POST(request: Request) {
 
     const result = await database.query<OrderRow>(
       `
+      WITH buyer AS (${buyerQuery} FOR SHARE), created AS (
       INSERT INTO purchase_orders (
         buyer_id,
         supplier_id,
@@ -132,25 +84,20 @@ export async function POST(request: Request) {
       SELECT
         buyer.id,
         supplier.id,
-        $3,
         $4,
-        $5::date,
+        $5,
+        $6::date,
         'created'
-      FROM participants AS buyer
+      FROM buyer
       CROSS JOIN supplier_profiles AS supplier
       JOIN participants AS supplier_account
         ON supplier_account.id = supplier.participant_id
-      WHERE buyer.id = $1
-        AND buyer.participant_type = 1
-        AND buyer.active = TRUE
-        AND buyer.verified = TRUE
-        AND LOWER(buyer.wallet_address) = LOWER($6)
-        AND supplier.id = $2
+      WHERE supplier.id = $3
         AND supplier_account.participant_type = 2
         AND supplier_account.active = TRUE
         AND supplier_account.verified = TRUE
-        AND supplier.available_capacity >= $4
-        AND $5::date >= CURRENT_DATE
+        AND supplier.available_capacity >= $5
+        AND $6::date >= CURRENT_DATE
       RETURNING
         id,
         buyer_id,
@@ -159,18 +106,20 @@ export async function POST(request: Request) {
         quantity,
         expected_delivery_date::text,
         status
+      ) SELECT created.* FROM buyer LEFT JOIN created ON TRUE
       `,
       [
-        payload.participantId,
+        session.participantId,
+        session.walletAddress,
         supplierId,
         productName,
         quantity,
         expectedDeliveryDate,
-        payload.walletAddress,
       ]
     );
 
-    if (result.rowCount !== 1) {
+    if (!result.rowCount) return failure(403, "Verified buyer access required.");
+    if (!result.rows[0].id) {
       return NextResponse.json(
         {
           success: false,
@@ -190,8 +139,8 @@ export async function POST(request: Request) {
       },
       { status: 201 }
     );
-  } catch (error) {
-    console.error("Purchase order creation failed:", error);
+  } catch {
+    console.error("Purchase order creation failed.");
 
     return NextResponse.json(
       {

@@ -1,17 +1,10 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { jwtVerify } from "jose";
+import { verifyParticipantToken } from "@/lib/participant-session";
 
 import { database } from "@/lib/database";
 
 export const runtime = "nodejs";
-
-type SessionPayload = {
-  participantId?: string;
-  walletAddress?: string;
-  role?: string;
-  organizationId?: string | null;
-};
 
 export async function GET(): Promise<NextResponse> {
   try {
@@ -42,47 +35,13 @@ export async function GET(): Promise<NextResponse> {
       );
     }
 
-    const secretKey =
-      new TextEncoder().encode(
-        sessionSecret
-      );
-
-    let payload: SessionPayload;
-
-    try {
-      const verified =
-        await jwtVerify(
-          token,
-          secretKey,
-          {
-            algorithms: ["HS256"],
-          }
-        );
-
-      payload =
-        verified.payload as SessionPayload;
-    } catch {
-      return NextResponse.json(
-        {
-          success: false,
-          authenticated: false,
-        },
-        { status: 401 }
-      );
+    const claims = await verifyParticipantToken(token, sessionSecret).catch(() => null);
+    if (!claims?.success) {
+      return NextResponse.json({ success: false, authenticated: false }, { status: 401 });
     }
-
-    if (
-      payload.role !== "tester" ||
-      !payload.participantId ||
-      !payload.walletAddress
-    ) {
-      return NextResponse.json(
-        {
-          success: false,
-          authenticated: false,
-        },
-        { status: 403 }
-      );
+    const payload = claims.data;
+    if (payload.role === "company") {
+      return NextResponse.json({ success: false, authenticated: false }, { status: 403 });
     }
 
     const result =
@@ -189,11 +148,8 @@ export async function GET(): Promise<NextResponse> {
           participant.verified,
       },
     });
-  } catch (error: unknown) {
-    console.error(
-      "Tester session check failed:",
-      error
-    );
+  } catch {
+    console.error("Tester session check failed.");
 
     return NextResponse.json(
       {

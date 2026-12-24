@@ -1,3 +1,4 @@
+import type { PoolClient } from "pg";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
@@ -47,9 +48,9 @@ function requireEnvironmentVariable(
 export async function POST(
   request: Request
 ): Promise<NextResponse> {
-  const client = await database.connect();
-
+  let client: PoolClient | undefined;
   try {
+    client = await database.connect();
     const body: unknown =
       await request.json();
 
@@ -111,6 +112,7 @@ export async function POST(
           ON participants.id =
              login_challenges.participant_id
         WHERE login_challenges.id = $1
+          AND LOWER(participants.wallet_address) = LOWER(login_challenges.wallet_address)
         FOR UPDATE;
         `,
         [challengeId]
@@ -344,17 +346,14 @@ export async function POST(
           challenge.email,
       },
     });
-  } catch (error: unknown) {
+  } catch {
     try {
-      await client.query("ROLLBACK");
+      await client?.query("ROLLBACK");
     } catch {
       // Ignore rollback failure.
     }
 
-    console.error(
-      "Tester wallet verification failed:",
-      error
-    );
+    console.error("Tester wallet verification failed.");
 
     return NextResponse.json(
       {
@@ -365,6 +364,6 @@ export async function POST(
       { status: 500 }
     );
   } finally {
-    client.release();
+    client?.release();
   }
 }
