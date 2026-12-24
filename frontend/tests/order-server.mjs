@@ -62,7 +62,7 @@ export async function withOrderServer(run, beforeAuditMigration, initialize) {
       await db.query(`
       CREATE TABLE participants (
         id bigint PRIMARY KEY, wallet_address text, participant_type integer,
-        active boolean, verified boolean
+        active boolean, verified boolean, company_name text, display_name text
       );
     `);
       await db.query(`INSERT INTO participants VALUES

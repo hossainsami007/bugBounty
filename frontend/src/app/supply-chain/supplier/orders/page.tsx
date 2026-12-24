@@ -1,7 +1,8 @@
 "use client";
 
+import OrderSummary from "../../order-summary";
 import { OrderHistory, type OrderHistoryFields } from "../../order-history";
-import Link from "next/link";
+
 import { useEffect, useState } from "react";
 
 type Order = OrderHistoryFields & {
@@ -55,10 +56,11 @@ function ReputationCard() {
         <dl className="grid grid-cols-[1fr_auto] gap-3 my-6 text-sm">
           <dt>Current reputation</dt><dd>{profile.current_reputation} / 100</dd>
           <dt>Completed batches</dt><dd>{profile.completed_batches}</dd>
-          <dt>Eligible orders awaiting a batch</dt><dd>{profile.eligible_unbatched}</dd>
+          <dt>Verified orders awaiting a batch</dt><dd>{profile.eligible_unbatched}</dd>
         </dl>
+        {profile.history.length === 0 && <p>No reputation batches yet.</p>}
         {profile.history.length > 0 && <details>
-          <summary className="cursor-pointer">Reputation history</summary>
+          <summary className="cursor-pointer">Reputation batch history</summary>
           <ol className="max-h-72 overflow-auto divide-y text-sm">
             {profile.history.map(batch => (
               <li key={batch.batch_number} className="py-3">
@@ -137,17 +139,10 @@ export default function SupplierOrdersPage() {
 
   return (
     <main className="registration-page">
-      <header className="registration-header">
-        <div className="registration-wordmark">
-          <span>SC</span>
-          <div><strong>SUPPLYCHAIN</strong><small>BLOCKCHAIN NETWORK</small></div>
-        </div>
-        <Link href="/" className="back-link">BACK TO HOME</Link>
-      </header>
       <section className="registration-layout">
         <div className="registration-intro">
           <p className="registration-number">02 / SUPPLIER</p>
-          <h1>Purchase<br /><em>Orders</em></h1>
+          <h2 className="sc-title">Supplier dashboard</h2>
           <p className="registration-copy">
             Accept an order to confirm you can fulfill it. Mark it as delivered
             only after the buyer receives the goods. The buyer assesses timeliness, quality and quantity.
@@ -160,6 +155,7 @@ export default function SupplierOrdersPage() {
           <ReputationCard key={refresh} />
           {error && <p className="registration-error" role="alert">{error}</p>}
           {!error && !orders && <p>Loading orders…</p>}
+          <section id="orders" aria-label="Assigned orders">{orders && <OrderSummary orders={orders} />}</section>
           {orders?.length === 0 && <p>No purchase orders assigned yet.</p>}
           {orders?.map((order) => {
             const action = order.status === "created" ? "accept"

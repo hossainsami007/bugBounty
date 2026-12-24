@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ethers } from "ethers";
 
@@ -219,7 +220,7 @@ export default function BugHunterRegisterPage() {
 
 
         <a
-          href="/"
+          href="/legacy"
           className="back-link"
         >
           BACK TO HOME
@@ -401,20 +402,9 @@ export default function BugHunterRegisterPage() {
 
 
                 <h2>
-                  Welcome Bug Hunter
-                </h2>
-
-
-
-
-                <p>
-
-                  Your Bug Hunter identity has been
-                  created successfully. You can now
-                  discover vulnerabilities and participate
-                  in active bounty programs.
-
-                </p>
+                  Registration pending</h2>
+                <p>Wallet ownership confirmed. An authorized operator must approve your account before sign-in.</p>
+                <Link href="/tester/sign-in">Return to sign in</Link>
 
 
 

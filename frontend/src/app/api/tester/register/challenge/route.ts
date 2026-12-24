@@ -35,7 +35,7 @@ async function createChallenge(request: Request) {
     return NextResponse.json(
       {
         success:false,
-        message:"Invalid tester registration data."
+        message:"Check the display name and email address."
       },
       {
         status:400
@@ -63,6 +63,13 @@ async function createChallenge(request: Request) {
     );
   }
 
+  // The unique wallet index remains authoritative when registrations race.
+  const existing = await database.query(
+    "SELECT id FROM participants WHERE lower(wallet_address)=lower($1)", [walletAddress]);
+  if (existing.rowCount) {
+    return NextResponse.json({ success: false, code: "WALLET_ALREADY_REGISTERED",
+      message: "This wallet is already registered." }, { status: 409 });
+  }
 
   const challengeId =
     randomUUID();
@@ -83,12 +90,12 @@ async function createChallenge(request: Request) {
 
 
   const challengeMessage =
-`BugBounty Tester Registration
+`Register a participant wallet
 
 Wallet:
 ${walletAddress}
 
-Username:
+Display name:
 ${result.data.username}
 
 Email:

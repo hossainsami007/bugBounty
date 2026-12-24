@@ -66,10 +66,9 @@ export async function POST(
           organization_id,
           active,
           verified,
-          username
+          COALESCE(display_name, username) AS username
         FROM participants
         WHERE LOWER(wallet_address) = LOWER($1)
-          AND participant_type = 2
         LIMIT 1;
         `,
         [walletAddress]
@@ -81,7 +80,7 @@ export async function POST(
           success: false,
           code: "TESTER_NOT_REGISTERED",
           message:
-            "No Bug Hunter account is registered with this wallet.",
+            "No supplier account is registered with this wallet.",
         },
         { status: 404 }
       );
@@ -90,13 +89,17 @@ export async function POST(
     const participant =
       participantResult.rows[0];
 
+    if (Number(participant.participant_type) !== 2) {
+      return NextResponse.json({ success: false, code: "ROLE_MISMATCH",
+        message: "Choose the other account type for this wallet." }, { status: 403 });
+    }
     if (!participant.active) {
       return NextResponse.json(
         {
           success: false,
           code: "TESTER_INACTIVE",
           message:
-            "This Bug Hunter account is inactive.",
+            "This supplier account is inactive.",
         },
         { status: 403 }
       );
@@ -108,7 +111,7 @@ export async function POST(
           success: false,
           code: "TESTER_NOT_VERIFIED",
           message:
-            "This Bug Hunter account is not verified.",
+            "This supplier account is not verified.",
         },
         { status: 403 }
       );
@@ -124,12 +127,12 @@ export async function POST(
       );
 
     const challengeMessage = [
-      "Sign in to BugBounty",
+      "Sign in to the supplier account",
       "",
-      "This signature proves that you control the connected Bug Hunter wallet.",
+      "This signature proves that you control the connected supplier wallet.",
       "It does not create a blockchain transaction and does not cost gas.",
       "",
-      `Bug Hunter: ${participant.username ?? "Unknown"}`,
+      `Supplier: ${participant.username ?? walletAddress}`,
       `Wallet: ${walletAddress}`,
       `Challenge ID: ${challengeId}`,
       `Issued At: ${issuedAt.toISOString()}`,
@@ -182,7 +185,7 @@ export async function POST(
       {
         success: false,
         message:
-          "Could not create the Bug Hunter login challenge.",
+          "Could not create the supplier login challenge.",
       },
       { status: 500 }
     );

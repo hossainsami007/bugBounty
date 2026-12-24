@@ -1,15 +1,12 @@
-
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
 export default function SupplierRegistrationPage() {
-  const [supplierName, setSupplierName] = useState("Thesis Test Supplier");
-  const [productCategory, setProductCategory] = useState("Electronics");
-  const [availableCapacity, setAvailableCapacity] = useState("100");
+  const [supplierName, setSupplierName] = useState("");
+  const [productCategory, setProductCategory] = useState("");
+  const [availableCapacity, setAvailableCapacity] = useState("");
   const [message, setMessage] = useState("");
-  const [supplierId, setSupplierId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function registerSupplier(event: React.FormEvent<HTMLFormElement>) {
@@ -35,17 +32,13 @@ export default function SupplierRegistrationPage() {
       });
 
       const result = await response.json();
-
-      if (response.ok) {
-        setSupplierId(String(result.supplier.id));
+      if (response.status === 401 || response.status === 403) {
+        window.location.replace("/");
         return;
       }
 
-      if (response.status === 409) {
-        setMessage(
-          "A supplier profile already exists for this wallet. " +
-          "Your previous registration has been preserved."
-        );
+      if (response.ok || response.status === 409) {
+        window.location.replace("/supply-chain/supplier/dashboard");
         return;
       }
 
@@ -61,21 +54,6 @@ export default function SupplierRegistrationPage() {
 
   return (
     <main className="registration-page">
-      <header className="registration-header">
-        <div className="registration-wordmark">
-          <span>SC</span>
-
-          <div>
-            <strong>SUPPLYCHAIN</strong>
-            <small>BLOCKCHAIN NETWORK</small>
-          </div>
-        </div>
-
-        <Link href="/" className="back-link">
-          BACK TO HOME
-        </Link>
-      </header>
-
       <section className="registration-layout">
         <div className="registration-intro">
           <p className="registration-number">
@@ -87,34 +65,14 @@ export default function SupplierRegistrationPage() {
           </p>
 
           <h1>
-            Become a
-            <br />
-            <em>Supplier</em>
+            Complete your supplier profile
           </h1>
 
           <p className="registration-copy">
-            Join a blockchain-powered supply chain network.
-            Manage product availability, fulfill purchase
-            orders, and build a trusted supplier reputation
-            through verified delivery performance.
+            This wallet has operator approval. Add your trading name, product category
+            and maximum units per order to appear in buyer searches. You can then
+            accept purchase orders and track your reputation.
           </p>
-
-          <div className="registration-process">
-            <div>
-              <span>01</span>
-              <p>Create your supplier profile</p>
-            </div>
-
-            <div>
-              <span>02</span>
-              <p>Verify your supplier account</p>
-            </div>
-
-            <div>
-              <span>03</span>
-              <p>Fulfill orders and build reputation</p>
-            </div>
-          </div>
         </div>
 
         <div className="registration-card">
@@ -124,25 +82,9 @@ export default function SupplierRegistrationPage() {
               <h2>Supplier</h2>
             </div>
 
-            <span>STEP 01</span>
+            <span>FINAL STEP</span>
           </div>
 
-          {supplierId !== null ? (
-            <div className="registration-complete">
-              <div className="complete-check">
-                ✓
-              </div>
-
-              <h2>Supplier Registered</h2>
-
-              <p>
-                Your supplier profile has been created
-                successfully.
-                <br />
-                Supplier ID: {supplierId}
-              </p>
-            </div>
-          ) : (
             <form
               className="registration-form"
               onSubmit={registerSupplier}
@@ -207,11 +149,11 @@ export default function SupplierRegistrationPage() {
                 className="registration-submit"
                 disabled={loading}
               >
-                {loading ? "REGISTERING..." : "REGISTER SUPPLIER"}
+                {loading ? "SAVING…" : "SAVE PROFILE"}
               </button>
 
               <p className="registration-signature-note">
-                A verified supplier login session is required.
+                Your supplier name and category are visible to verified buyers.
               </p>
 
               {message && (
@@ -221,7 +163,6 @@ export default function SupplierRegistrationPage() {
                 </div>
               )}
             </form>
-          )}
         </div>
       </section>
     </main>

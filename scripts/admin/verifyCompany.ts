@@ -3,11 +3,12 @@ import "dotenv/config";
 import { ethers } from "ethers";
 import { Pool } from "pg";
 
-type CompanyRow = {
+class ApprovalError extends Error {}
+
+type ParticipantRow = {
   id: string;
   wallet_address: string;
   participant_type: number;
-  company_name: string | null;
   active: boolean;
   verified: boolean;
   verified_at: Date | null;
@@ -18,7 +19,7 @@ async function main(): Promise<void> {
     process.env.DATABASE_URL;
 
   if (!databaseUrl) {
-    throw new Error(
+    throw new ApprovalError(
       "DATABASE_URL is missing from .env"
     );
   }
@@ -27,11 +28,19 @@ async function main(): Promise<void> {
     process.argv[2];
 
   if (!walletArgument) {
-    throw new Error(
-      "Provide the company wallet address.\n" +
-        "Example: npx ts-node scripts/admin/verifyCompany.ts 0x123..."
+    throw new ApprovalError(
+      "Provide the registered public wallet address.\n" +
+        "Usage: npx ts-node scripts/admin/verifyCompany.ts WALLET [--supplier]"
     );
   }
+
+  // Backward-compatible buyer default. A supplier approval must be explicit.
+  const flag = process.argv[3];
+  if (process.argv.length > 4 || (flag !== undefined && flag !== "--supplier")) {
+    throw new ApprovalError("Expected wallet address and optional --supplier flag.");
+  }
+  const expectedType = flag === "--supplier" ? 2 : 1;
+  const role = expectedType === 1 ? "Buyer" : "Supplier";
 
   let walletAddress: string;
 
@@ -39,7 +48,7 @@ async function main(): Promise<void> {
     walletAddress =
       ethers.getAddress(walletArgument);
   } catch {
-    throw new Error(
+    throw new ApprovalError(
       "The supplied wallet address is invalid."
     );
   }
@@ -58,14 +67,13 @@ async function main(): Promise<void> {
      * Lock the participant while approval
      * is being processed.
      */
-    const companyResult =
-      await client.query<CompanyRow>(
+    const participantResult =
+      await client.query<ParticipantRow>(
         `
         SELECT
           id,
           wallet_address,
           participant_type,
-          company_name,
           active,
           verified,
           verified_at
@@ -77,38 +85,30 @@ async function main(): Promise<void> {
         [walletAddress]
       );
 
-    if (companyResult.rowCount !== 1) {
-      throw new Error(
-        "Company account was not found."
+    if (participantResult.rowCount !== 1) {
+      throw new ApprovalError(
+        "Participant was not found."
       );
     }
 
-    const company =
-      companyResult.rows[0];
+    const participant =
+      participantResult.rows[0];
 
-    if (company.participant_type !== 1) {
-      throw new Error(
-        "This participant is not a company."
+    if (participant.participant_type !== expectedType) {
+      throw new ApprovalError(
+        "This participant does not match the requested role."
       );
     }
 
-    if (!company.active) {
-      throw new Error(
-        "This company account is inactive and cannot be verified."
+    if (!participant.active) {
+      throw new ApprovalError(
+        "An inactive participant cannot be verified."
       );
     }
 
-    if (company.verified) {
+    if (participant.verified) {
       console.log(
-        "Company is already verified."
-      );
-
-      console.log(
-        `Company: ${company.company_name ?? "N/A"}`
-      );
-
-      console.log(
-        `Wallet: ${company.wallet_address}`
+        "Participant is already verified."
       );
 
       await client.query("ROLLBACK");
@@ -117,7 +117,7 @@ async function main(): Promise<void> {
     }
 
     const updateResult =
-      await client.query<CompanyRow>(
+      await client.query<ParticipantRow>(
         `
         UPDATE participants
         SET
@@ -129,46 +129,37 @@ async function main(): Promise<void> {
           id,
           wallet_address,
           participant_type,
-          company_name,
           active,
           verified,
           verified_at;
         `,
-        [company.id]
+        [participant.id]
       );
 
     await client.query("COMMIT");
 
-    const verifiedCompany =
+    const approvedParticipant =
       updateResult.rows[0];
 
     console.log("");
     console.log(
-      "Company verified successfully."
+      role + " verified successfully."
     );
 
     console.log(
-      `ID: ${verifiedCompany.id}`
+      `ID: ${approvedParticipant.id}`
     );
 
     console.log(
-      `Company: ${verifiedCompany.company_name ?? "N/A"}`
+      `Active: ${approvedParticipant.active}`
     );
 
     console.log(
-      `Wallet: ${verifiedCompany.wallet_address}`
+      `Verified: ${approvedParticipant.verified}`
     );
 
     console.log(
-      `Active: ${verifiedCompany.active}`
-    );
-
-    console.log(
-      `Verified: ${verifiedCompany.verified}`
-    );
-
-    console.log(
-      `Verified At: ${verifiedCompany.verified_at}`
+      `Verified At: ${approvedParticipant.verified_at}`
     );
   } catch (error) {
     await client.query("ROLLBACK");
@@ -181,13 +172,12 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  const message =
-    error instanceof Error
-      ? error.message
-      : String(error);
+  const message = error instanceof ApprovalError
+    ? error.message
+    : "Check operator configuration and database access.";
 
   console.error(
-    "Company verification failed:",
+    "Participant verification failed:",
     message
   );
 

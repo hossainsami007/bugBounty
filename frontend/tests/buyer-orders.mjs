@@ -136,7 +136,7 @@ await withOrderServer(async ({ db, base, session, request, buyer, alpha, beta, w
   assert.equal((await db.query("SELECT id FROM reputation_batches")).rowCount, 3);
   assert.equal((await db.query("SELECT id FROM order_performance WHERE reputation_batch_id IS NOT NULL")).rowCount, 9);
   console.log("PASS one concurrent winner, three prior batches and one unbatched winner");
-  const page = await fetch(base + "/supply-chain/buyer/orders");
+  const page = await fetch(base + "/supply-chain/buyer/orders", { headers: { Cookie: "bugbounty_session=" + buyer } });
   assert.equal(page.status, 200);
   assert.match(await page.text(), /Refresh orders/);
   console.log("PASS buyer page renders");

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 
 type RegistrationStatus =
@@ -53,7 +52,6 @@ function shortenAddress(
 }
 
 export default function CompanyRegisterPage() {
-  const router = useRouter();
 
   const [walletAddress, setWalletAddress] =
     useState("");
@@ -360,18 +358,8 @@ export default function CompanyRegisterPage() {
         );
       }
 
-/*
- * Registration verification succeeded.
- *
- * Send the company directly to the dashboard.
- */
-setSuccessMessage(
-  verifyData.message
-);
-
-setStatus("completed");
-
-router.push("/company/dashboard");
+      setSuccessMessage(verifyData.message);
+      setStatus("completed");
     } catch (error: unknown) {
       const metamaskError =
         error as {
@@ -424,7 +412,7 @@ router.push("/company/dashboard");
     <main className="registration-page">
       <header className="registration-header">
         <Link
-          href="/"
+          href="/legacy"
           className="registration-wordmark"
         >
           <span>BB</span>
@@ -436,7 +424,7 @@ router.push("/company/dashboard");
         </Link>
 
         <Link
-          href="/"
+          href="/legacy"
           className="back-link"
         >
           Existing company? Sign in
@@ -736,7 +724,7 @@ router.push("/company/dashboard");
               </div>
 
               <Link
-                href="/"
+                href="/legacy"
                 className="registration-return"
               >
                 Return to company portal

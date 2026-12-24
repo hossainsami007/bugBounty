@@ -218,7 +218,7 @@ export async function POST(
      * hash of those exact details.
      */
     const challengeMessage = [
-      "Register Company - Bug Bounty Security Journal",
+      "Register a company wallet",
       "",
       "Sign this message to prove that you control the wallet used for this company registration.",
       "",

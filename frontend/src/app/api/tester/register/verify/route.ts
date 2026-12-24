@@ -371,7 +371,7 @@ VALUES
 $1,
 2,
 TRUE,
-TRUE,
+FALSE,
 NULL,
 $2,
 $3,
@@ -381,7 +381,8 @@ RETURNING
 id,
 wallet_address,
 participant_type,
-active;
+active,
+verified;
 `,
 [
 walletAddress.toLowerCase(),
@@ -415,7 +416,7 @@ await client.query("COMMIT");
 return NextResponse.json(
 {
 success:true,
-message:"Tester registration completed.",
+message:"Registration received. Operator approval is required before sign-in.",
 participant:
 participant.rows[0]
 },

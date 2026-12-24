@@ -91,13 +91,18 @@ await withOrderServer(async ({ db, base, session, request, buyer, alpha, beta })
   console.log("PASS three API procurements, Phase 6 batch and updated ranking", JSON.stringify(summary(after)));
 
   const page = base + "/supply-chain/buyer/orders/create";
-  const response = await fetch(page, { headers });
+  const response = await fetch(page, { headers, cache: "no-store" });
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.match(html, /Choose a supplier/);
   assert.match(html, /Product category/);
   assert.match(html, /Refresh/);
   assert.doesNotMatch(html, /Supplier ID \*/);
-  assert.match(await (await fetch(page)).text(), /Sign in with an active, verified buyer/);
+  const guest = await fetch(page, { redirect: "manual" });
+  const pageHtml = await guest.text();
+  const target = guest.headers.get("location") ?? pageHtml.match(/http-equiv="refresh" content="[^"]*?url=([^"]+)"/i)?.[1];
+  assert.ok(target && new URL(target, base).searchParams.get("access") === "required");
+  assert.doesNotMatch(pageHtml, /VERIFIED BUYER|THESIS TEST BUYER/);
+  assert.match(await (await fetch(base + "/?access=required")).text(), /Sign in with an active, verified buyer/);
   console.log("PASS buyer selection page HTTP rendering and signed-out notice");
 });

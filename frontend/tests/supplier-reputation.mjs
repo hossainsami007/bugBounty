@@ -145,7 +145,7 @@ await withOrderServer(async ({ db, base, session, request, buyer, alpha, beta })
   }
   assert.deepEqual(await read(), five);
   console.log("PASS k=1, custom alpha and both reputation boundaries");
-  const page = await fetch(base + "/supply-chain/supplier/orders");
+  const page = await fetch(base + "/supply-chain/supplier/orders", { headers });
   assert.equal(page.status, 200);
   assert.match(await page.text(), /Supplier reputation/);
   console.log("PASS supplier page renders");

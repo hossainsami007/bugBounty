@@ -136,8 +136,8 @@ export async function POST(
       return NextResponse.json(
         {
           success: false,
-          message:
-            "This wallet is not registered as a company.",
+          code: "ROLE_MISMATCH",
+          message: "Choose the other account type for this wallet.",
         },
         {
           status: 403,
@@ -149,8 +149,8 @@ export async function POST(
       return NextResponse.json(
         {
           success: false,
-          message:
-            "This company account is inactive.",
+          code: "COMPANY_INACTIVE",
+          message: "This company account is inactive.",
         },
         {
           status: 403,
@@ -162,8 +162,8 @@ export async function POST(
       return NextResponse.json(
         {
           success: false,
-          message:
-            "This company account has not been verified.",
+          code: "COMPANY_NOT_VERIFIED",
+          message: "This company account has not been verified.",
         },
         {
           status: 403,
@@ -191,7 +191,7 @@ export async function POST(
      * an old signature from being reused.
      */
     const challengeMessage = [
-      "Sign in to Bug Bounty Security Journal",
+      "Sign in to the company account",
       "",
       "This signature proves that you control the connected wallet.",
       "It does not create a blockchain transaction and does not cost gas.",

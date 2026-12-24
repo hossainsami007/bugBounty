@@ -12,9 +12,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "HunterBase | Secure Vulnerability Marketplace",
-  description:
-    "A blockchain-secured bug bounty platform connecting companies and Bug Hunters.",
+  title: "Supply Ledger | Procurement",
+  description: "Wallet-based procurement, supplier ranking and verified order history.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

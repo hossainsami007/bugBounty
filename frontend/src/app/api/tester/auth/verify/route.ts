@@ -105,7 +105,7 @@ export async function POST(
           participants.organization_id,
           participants.active,
           participants.verified,
-          participants.username,
+          COALESCE(participants.display_name, participants.username) AS username,
           participants.email
         FROM login_challenges
         INNER JOIN participants

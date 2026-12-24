@@ -1,6 +1,8 @@
 "use client";
 
+import OrderSummary from "../../order-summary";
 import { OrderHistory, type OrderHistoryFields } from "../../order-history";
+import SupplierRanking from "../supplier-ranking";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -89,29 +91,24 @@ export default function BuyerOrdersPage() {
 
   return (
     <main className="registration-page">
-      <header className="registration-header">
-        <div className="registration-wordmark">
-          <span>SC</span>
-          <div><strong>SUPPLYCHAIN</strong><small>BLOCKCHAIN NETWORK</small></div>
-        </div>
-        <Link href="/company/dashboard" className="back-link">DASHBOARD</Link>
-      </header>
       <section className="registration-layout">
         <div className="registration-intro">
           <p className="registration-number">01 / BUYER</p>
-          <h1>Purchase<br /><em>Orders</em></h1>
+          <h2 className="sc-title">Buyer dashboard</h2>
           <p className="registration-copy">
-            You assess timeliness, quality and quantity. The supplier records delivery. Blockchain commitments do not independently confirm physical delivery or quality.
+            Assess timeliness, quality and quantity after the supplier records delivery.
             If a problem is unresolved, open a dispute and verify later.
           </p>
           <div className="mt-6 flex flex-wrap gap-6">
             <Link className="back-link" href="/supply-chain/buyer/orders/create">Create order</Link>
-            <button className="back-link" onClick={reload} disabled={!!pending}>Refresh orders</button>
+            <button className="back-link" onClick={reload} disabled={!!pending}>Refresh orders and ranking</button>
           </div>
         </div>
         <div className="grid min-w-0 gap-6 self-start" aria-live="polite">
           {error && <p className="registration-error" role="alert">{error}</p>}
           {!error && !orders && <p>Loading orders…</p>}
+          <SupplierRanking key={refresh} />
+          <section id="orders" aria-label="Buyer orders">{orders && <OrderSummary orders={orders} />}</section>
           {orders?.length === 0 && <p>No purchase orders yet.</p>}
           {orders?.map(order => {
             const disputed = order.verification_status === "disputed";

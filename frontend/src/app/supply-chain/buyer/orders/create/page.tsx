@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useSuppliers } from "../../use-suppliers";
+import { useRef, useState } from "react";
 import Link from "next/link";
 
 type CreatedOrder = {
@@ -22,10 +23,8 @@ export default function CreatePurchaseOrderPage() {
     setSupplierId("");
     setRevision(value => value + 1);
   }
-  const [productName, setProductName] = useState(
-    "Electronic Components"
-  );
-  const [quantity, setQuantity] = useState("10");
+  const [productName, setProductName] = useState("");
+  const [quantity, setQuantity] = useState("1");
   const [deliveryDate, setDeliveryDate] = useState("");
 
   const intent = useRef<{ body: string; key: string } | null>(null);
@@ -87,21 +86,8 @@ export default function CreatePurchaseOrderPage() {
   }
 
   return (
-    <main className="bounty-create-page">
-      <header className="bounty-create-header">
-        <div>
-          <Link href="/company/dashboard">
-            ← Dashboard
-          </Link>
-
-          <p>VERIFIED BUYER</p>
-        </div>
-
-        <div>
-          <strong>THESIS TEST BUYER</strong>
-          <small>SUPPLY CHAIN NETWORK</small>
-        </div>
-      </header>
+    <main className="bounty-create-page" aria-label="Purchase order creation">
+      <header className="bounty-create-header"><Link href="/supply-chain/buyer/dashboard">← Buyer dashboard</Link></header>
 
       <section className="bounty-create-layout">
         <div className="bounty-create-intro">
@@ -116,9 +102,7 @@ export default function CreatePurchaseOrderPage() {
           </h1>
 
           <p>
-            Select a registered supplier, specify
-            your product requirements, and establish
-            an expected delivery date.
+            Filter suppliers by category and units per order, compare reputations and set the expected delivery date.
           </p>
         </div>
 
@@ -129,7 +113,7 @@ export default function CreatePurchaseOrderPage() {
           <div className="bounty-form-heading">
             <div>
               <span>ORDER DETAILS</span>
-              <h2>Purchase order configuration</h2>
+              <h2>Purchase order details</h2>
             </div>
 
             <span>01 / 01</span>
@@ -259,15 +243,6 @@ export default function CreatePurchaseOrderPage() {
   );
 }
 
-type Supplier = {
-  id: string;
-  supplier_name: string;
-  product_category: string;
-  available_capacity: number;
-  current_reputation: string;
-  completed_batches: number;
-};
-
 function SupplierPicker({ category, quantity, selected, select, refresh, disabled }: {
   category: string;
   quantity: string;
@@ -276,32 +251,7 @@ function SupplierPicker({ category, quantity, selected, select, refresh, disable
   refresh: () => void;
   disabled: boolean;
 }) {
-  const [rows, setRows] = useState<Supplier[] | null>(null);
-  const [error, setError] = useState("");
-
-  // The parent remounts the picker on each filter change or refresh.
-  useEffect(() => {
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      const params = new URLSearchParams();
-      if (category) params.set("category", category);
-      if (quantity) params.set("quantity", quantity);
-      try {
-        const response = await fetch("/api/supply-chain/buyer/suppliers?" + params, {
-          signal: controller.signal, cache: "no-store",
-        });
-        const result = await response.json();
-        if (response.ok) setRows(result.suppliers);
-        else setError(result.message || "Unable to load suppliers.");
-      } catch {
-        if (!controller.signal.aborted) setError("Unable to reach the supplier list. Try refreshing.");
-      }
-    }, 300);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [category, quantity]);
+  const { rows, error } = useSuppliers(category, quantity);
 
   return (
     <fieldset disabled={disabled} className="mt-8 min-w-0 text-sm">
