@@ -1,6 +1,7 @@
 
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 export default function SupplierRegistrationPage() {
@@ -70,9 +71,9 @@ export default function SupplierRegistrationPage() {
           </div>
         </div>
 
-        <a href="/" className="back-link">
+        <Link href="/" className="back-link">
           BACK TO HOME
-        </a>
+        </Link>
       </header>
 
       <section className="registration-layout">
@@ -184,7 +185,7 @@ export default function SupplierRegistrationPage() {
 
               <div className="registration-field">
                 <label htmlFor="available-capacity">
-                  Available Capacity
+                  Maximum units per purchase order (0 disables new orders)
                 </label>
 
                 <input

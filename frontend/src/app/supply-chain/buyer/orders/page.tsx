@@ -1,5 +1,6 @@
 "use client";
 
+import { OrderHistory, type OrderHistoryFields } from "../../order-history";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -10,7 +11,7 @@ const questions = [
   ["quantityAccepted", "Was the full quantity received?"],
 ] as const;
 
-type Order = {
+type Order = OrderHistoryFields & {
   id: string;
   supplier_id: string;
   supplier_name: string;
@@ -18,12 +19,7 @@ type Order = {
   quantity: number;
   expected_delivery_date: string;
   status: "created" | "accepted" | "delivered" | "completed" | "cancelled";
-  verification_status: "pending" | "disputed" | "verified";
   performance_score: string | null;
-  verified_at: string | null;
-  delivery_on_time: boolean | null;
-  quality_accepted: boolean | null;
-  quantity_accepted: boolean | null;
 };
 
 export default function BuyerOrdersPage() {
@@ -57,16 +53,17 @@ export default function BuyerOrdersPage() {
     setRefresh(value => value + 1);
   }
 
-  async function decide(orderId: string, answers?: FormData) {
+  async function decide(orderId: string, action: "verify" | "cancel" | "dispute", answers?: FormData) {
     if (pending) return;
     setPending(orderId);
     setError("");
-    const body = answers ? {
+    const body = action === "verify" && answers ? {
+      resolution: answers.get("resolution") ?? undefined,
       orderId, action: "verify",
       deliveryOnTime: answers.get("deliveryOnTime") === "yes",
       qualityAccepted: answers.get("qualityAccepted") === "yes",
       quantityAccepted: answers.get("quantityAccepted") === "yes",
-    } : { orderId, action: "dispute" };
+    } : action === "dispute" ? { orderId, action, reason: answers?.get("reason") } : { orderId, action };
     try {
       const response = await fetch(endpoint, {
         method: "PATCH", credentials: "same-origin",
@@ -104,7 +101,7 @@ export default function BuyerOrdersPage() {
           <p className="registration-number">01 / BUYER</p>
           <h1>Purchase<br /><em>Orders</em></h1>
           <p className="registration-copy">
-            Verify a delivery to record its score and complete the order.
+            You assess timeliness, quality and quantity. The supplier records delivery. Blockchain commitments do not independently confirm physical delivery or quality.
             If a problem is unresolved, open a dispute and verify later.
           </p>
           <div className="mt-6 flex flex-wrap gap-6">
@@ -128,24 +125,43 @@ export default function BuyerOrdersPage() {
                   <dt>Supplier</dt><dd>{order.supplier_name} (#{order.supplier_id})</dd>
                   <dt>Quantity</dt><dd>{order.quantity}</dd>
                   <dt>Expected delivery</dt><dd>{order.expected_delivery_date}</dd>
-                  <dt>Verification</dt><dd className="capitalize">{order.verification_status}</dd>
+                  <dt>Verification</dt><dd className="capitalize">{order.status === "cancelled" ? "Not applicable" : order.verification_status}</dd>
                   {order.verification_status === "verified" && (
                     <>
-                      <dt>On time</dt><dd>{order.delivery_on_time ? "Yes" : "No"}</dd>
-                      <dt>Quality accepted</dt><dd>{order.quality_accepted ? "Yes" : "No"}</dd>
-                      <dt>Full quantity</dt><dd>{order.quantity_accepted ? "Yes" : "No"}</dd>
-                      <dt>Verified</dt><dd>{order.verified_at && new Date(order.verified_at).toLocaleString()}</dd>
                       <dt>Performance score</dt><dd><strong>{order.performance_score} / 100</strong></dd>
                     </>
                   )}
+                  <OrderHistory order={order} />
                 </dl>
+                {order.status === "created" && (
+                  <button type="button" disabled={!!pending} className="underline"
+                    onClick={() => {
+                      if (window.confirm("Cancel this order before the supplier accepts it?")) decide(order.id, "cancel");
+                    }}>Cancel order</button>
+                )}
+                {order.status === "delivered" && !disputed && (
+                  <form className="mb-6 grid gap-2" onSubmit={event => {
+                    event.preventDefault();
+                    decide(order.id, "dispute", new FormData(event.currentTarget));
+                  }}>
+                    <label>Reason for dispute (shared with the supplier)
+                      <textarea name="reason" maxLength={1000} required className="block w-full border" />
+                    </label>
+                    <button type="submit" className="underline" disabled={!!pending}>Open dispute</button>
+                  </form>
+                )}
                 {order.status === "delivered" && order.verification_status !== "verified" && (
                   <form key={order.verification_status} className="grid gap-4 text-sm"
                     onSubmit={event => {
                       event.preventDefault();
-                      decide(order.id, new FormData(event.currentTarget));
+                      decide(order.id, "verify", new FormData(event.currentTarget));
                     }}>
-                    {disputed && <p>Dispute open. No score has been assigned.</p>}
+                    {disputed && (
+                      <label>How was the dispute resolved? The supplier can see this note.
+                        <textarea name="resolution" required maxLength={1000} className="block w-full border" />
+                      </label>
+                    )}
+                    <p>Buyer assessment against the expected date and order requirements</p>
                     {questions.map(([name, question]) => (
                       <fieldset key={name} disabled={!!pending}>
                         <legend className="mb-1 font-semibold">{question}</legend>
@@ -160,10 +176,6 @@ export default function BuyerOrdersPage() {
                     <button className="registration-submit" type="submit" disabled={!!pending}>
                       {pending === order.id ? "Saving…" : disputed ? "Resolve and verify" : "Verify delivery"}
                     </button>
-                    {!disputed && (
-                      <button type="button" className="underline" disabled={!!pending}
-                        onClick={() => decide(order.id)}>Open dispute</button>
-                    )}
                   </form>
                 )}
               </article>

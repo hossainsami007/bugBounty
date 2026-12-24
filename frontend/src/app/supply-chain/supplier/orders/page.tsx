@@ -1,9 +1,10 @@
 "use client";
 
+import { OrderHistory, type OrderHistoryFields } from "../../order-history";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-type Order = {
+type Order = OrderHistoryFields & {
   id: string;
   buyer_id: string;
   product_name: string;
@@ -124,7 +125,7 @@ export default function SupplierOrdersPage() {
         return;
       }
       setOrders((current) => current?.map((order) =>
-        order.id === orderId ? { ...order, status: result.order.status } : order
+        order.id === orderId ? { ...order, ...result.order } : order
       ) ?? null);
     } catch {
       setOrders(null);
@@ -149,7 +150,7 @@ export default function SupplierOrdersPage() {
           <h1>Purchase<br /><em>Orders</em></h1>
           <p className="registration-copy">
             Accept an order to confirm you can fulfill it. Mark it as delivered
-            only after the buyer receives the goods.
+            only after the buyer receives the goods. The buyer assesses timeliness, quality and quantity.
           </p>
           <button className="back-link mt-6" onClick={reload} disabled={!!pending}>
             Refresh orders and reputation
@@ -176,6 +177,7 @@ export default function SupplierOrdersPage() {
                   <dt>Buyer ID</dt><dd>{order.buyer_id}</dd>
                   <dt>Quantity</dt><dd>{order.quantity}</dd>
                   <dt>Expected delivery</dt><dd>{order.expected_delivery_date}</dd>
+                  <OrderHistory order={order} />
                 </dl>
                 {action && (
                   <button

@@ -23,9 +23,12 @@ export async function GET() {
     const { rows } = await database.query(
       `WITH supplier AS (${supplierQuery})
        SELECT o.id, o.buyer_id, o.supplier_id, o.product_name, o.quantity,
-              o.expected_delivery_date::text, o.status, o.created_at
+              o.expected_delivery_date::text, o.status, o.created_at, o.accepted_at, o.delivered_at, o.cancelled_at,
+              p.verification_status, p.verified_at, p.dispute_reason, p.disputed_at, p.resolution_note,
+              p.delivery_on_time, p.quality_accepted, p.quantity_accepted
        FROM supplier
        LEFT JOIN purchase_orders AS o ON o.supplier_id = supplier.id
+       LEFT JOIN order_performance p ON p.order_id = o.id
        ORDER BY o.created_at DESC, o.id DESC`,
       [session.participantId, session.walletAddress]
     );
@@ -58,12 +61,14 @@ export async function PATCH(request: Request) {
     const { rows } = await database.query(
       `WITH supplier AS (${supplierQuery}),
        changed AS (
-         UPDATE purchase_orders AS o SET status = $5
+         UPDATE purchase_orders AS o SET status = $5::varchar,
+           accepted_at = CASE WHEN $5::varchar = 'accepted' THEN clock_timestamp() ELSE o.accepted_at END,
+           delivered_at = CASE WHEN $5::varchar = 'delivered' THEN clock_timestamp() ELSE o.delivered_at END
          FROM supplier
          WHERE o.supplier_id = supplier.id AND o.id = $3 AND o.status = $4
-         RETURNING o.id, o.status
+         RETURNING o.id, o.status, o.accepted_at, o.delivered_at
        )
-       SELECT o.id, changed.status
+       SELECT o.id, changed.status, changed.accepted_at, changed.delivered_at
        FROM supplier
        LEFT JOIN purchase_orders AS o ON o.supplier_id = supplier.id AND o.id = $3
        LEFT JOIN changed ON changed.id = o.id`,

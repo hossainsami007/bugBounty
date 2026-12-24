@@ -2,7 +2,7 @@
 // Only the new disposable PostgreSQL container receives test data.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
@@ -73,6 +73,8 @@ export async function withOrderServer(run, beforeAuditMigration, initialize) {
       await db.query(readFileSync("../database/migrations/009_procurement_audit_outbox.sql", "utf8"));
     }
 
+    await db.query(readFileSync("../database/migrations/012_procurement_lifecycle.sql", "utf8"));
+
     app = next({ dev: true, webpack: true, hostname: "127.0.0.1" });
     await app.prepare();
     server = createServer(app.getRequestHandler());
@@ -89,11 +91,13 @@ export async function withOrderServer(run, beforeAuditMigration, initialize) {
     const alpha = await session("20", "alpha");
     const beta = await session("30", "beta", "tester");
 
-    async function request(token, body, expected, url = path) {
+    // Independent POSTs are distinct intents. Pass the same UUID for a retry.
+    async function request(token, body, expected, url = path, requestId = randomUUID()) {
       const response = await fetch(base + url, {
         method: !body ? "GET" : [path, "/api/supply-chain/buyer/orders"].includes(url) ? "PATCH" : "POST",
         headers: {
           "Content-Type": "application/json",
+          ...(url === "/api/supply-chain/orders" && requestId && { "Idempotency-Key": requestId }),
           ...(token && { Cookie: "bugbounty_session=" + token }),
         },
         body: JSON.stringify(body),

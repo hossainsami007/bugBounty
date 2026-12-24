@@ -35,7 +35,7 @@ await withOrderServer(async ({ db, base, session, request, buyer, alpha, beta, w
     orderId, action: "verify", deliveryOnTime: !!(bits & 4),
     qualityAccepted: !!(bits & 2), quantityAccepted: !!(bits & 1),
   });
-  const dispute = { orderId: first, action: "dispute" };
+  const dispute = { orderId: first, action: "dispute", reason: "Short shipment" };
   for (const action of ["accept", "deliver"]) {
     await review(verify(first), 409);
     await review(dispute, 409);
@@ -82,10 +82,11 @@ await withOrderServer(async ({ db, base, session, request, buyer, alpha, beta, w
     BEGIN RAISE EXCEPTION 'synthetic completion failure'; END $$;
     CREATE TRIGGER fail_once BEFORE UPDATE ON purchase_orders FOR EACH ROW
     WHEN (OLD.id = 1 AND NEW.status = 'completed') EXECUTE FUNCTION reject_completion()`);
-  await review(verify(first), 500);
+  await review(verify(first), 409);
+  await review({ ...verify(first), resolution: "Replacement delivered" }, 500);
   assert.deepEqual(await state(first), disputed);
   await db.query("ALTER TABLE purchase_orders DISABLE TRIGGER fail_once");
-  await review(verify(first, 5));
+  await review({ ...verify(first, 5), resolution: "Replacement delivered" });
   const resolved = await state(first);
   assert.equal(resolved.id, pending.id);
   assert.equal(resolved.verification_status, "verified");

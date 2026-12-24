@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 const supplierSchema = z.object({
   supplierName: z.string().trim().min(2).max(200),
   productCategory: z.string().trim().min(2).max(150),
-  availableCapacity: z.number().int().min(0),
+  availableCapacity: z.number().int().min(0).max(2147483647),
 });
 
 export async function POST(request: Request) {
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           success: false,
-          message: "Invalid supplier information.",
+          message: "Check supplier details. Maximum units per order must be an integer from 0 to 2147483647.",
           errors: validation.error.flatten().fieldErrors,
         },
         { status: 400 }

@@ -9,14 +9,17 @@ import { lockSupplierForReputation } from "@/lib/supplier-reputation";
 
 export const runtime = "nodejs";
 
+const note = z.string().trim().min(1).max(1000).refine(value => !value.includes("\0"));
 const decision = z.discriminatedUnion("action", [
-  z.strictObject({ orderId: id, action: z.literal("dispute") }),
+  z.strictObject({ orderId: id, action: z.literal("cancel") }),
+  z.strictObject({ orderId: id, action: z.literal("dispute"), reason: note }),
   z.strictObject({
     orderId: id,
     action: z.literal("verify"),
     deliveryOnTime: z.boolean(),
     qualityAccepted: z.boolean(),
     quantityAccepted: z.boolean(),
+    resolution: note.optional(),
   }),
 ]);
 
@@ -28,7 +31,8 @@ export async function GET() {
       `WITH buyer AS (${buyerQuery})
        SELECT o.id, o.supplier_id, s.supplier_name, o.product_name, o.quantity,
               o.expected_delivery_date::text, o.status, o.created_at,
-              COALESCE(p.verification_status, 'pending') AS verification_status,
+              o.accepted_at, o.delivered_at, o.cancelled_at, p.dispute_reason, p.disputed_at, p.resolution_note,
+              CASE WHEN o.status <> 'cancelled' THEN COALESCE(p.verification_status, 'pending') END AS verification_status,
               p.delivery_on_time, p.quality_accepted, p.quantity_accepted,
               CASE WHEN p.verification_status = 'verified' THEN p.performance_score END AS performance_score,
               CASE WHEN p.verification_status = 'verified' THEN p.verified_at END AS verified_at
@@ -59,13 +63,32 @@ async function recordDecision(session: z.infer<typeof sessionSchema>, input: z.i
     ]);
     if (!buyer.rowCount) return failure(403, "Verified buyer access required.");
 
-    // Serialize both decisions on the order, even when no performance row exists.
+    // Serialize cancellation and review on the same order the supplier updates.
     const { rows: [order] } = await client.query(
       "SELECT id, supplier_id, status FROM purchase_orders WHERE id = $1 AND buyer_id = $2 FOR UPDATE",
       [input.orderId, session.participantId]
     );
     if (!order) return failure(404, "Purchase order not found.");
+    if (input.action === "cancel") {
+      if (order.status !== "created") return failure(409, "Only orders awaiting acceptance can be cancelled.");
+      const changed = await client.query(
+        `UPDATE purchase_orders SET status='cancelled', cancelled_at=clock_timestamp()
+         WHERE id=$1 AND buyer_id=$2 AND status='created'
+           AND NOT EXISTS (SELECT 1 FROM order_performance WHERE order_id=$1)
+         RETURNING id, status, cancelled_at`, [order.id, session.participantId]);
+      if (!changed.rowCount) return failure(409, "Order cannot be cancelled.");
+      await client.query("COMMIT");
+      committed = true;
+      return NextResponse.json({ success: true, order: changed.rows[0] });
+    }
     if (order.status !== "delivered") return failure(409, "Only delivered orders can be reviewed.");
+
+    const prior = await client.query(
+      "SELECT verification_status FROM order_performance WHERE order_id=$1", [order.id]);
+    const disputed = prior.rows[0]?.verification_status === "disputed";
+    if (input.action === "verify" && disputed !== !!input.resolution) {
+      return failure(409, disputed ? "Explain how the dispute was resolved before verifying." : "No dispute is open.");
+    }
 
     // Lock order: buyer, delivered order, supplier, then performance rows.
     // The processor never locks other purchase orders.
@@ -79,21 +102,26 @@ async function recordDecision(session: z.infer<typeof sessionSchema>, input: z.i
     const { rows: [performance] } = await client.query(
       `INSERT INTO order_performance AS p
          (order_id, verification_status, delivery_on_time, quality_accepted,
-          quantity_accepted, performance_score, verified_at)
-       VALUES ($1, $2::varchar, $3, $4, $5, $6, CASE WHEN $2::varchar = 'verified' THEN clock_timestamp() END)
+          quantity_accepted, performance_score, verified_at, dispute_reason, disputed_at)
+       VALUES ($1, $2::varchar, $3, $4, $5, $6, CASE WHEN $2::varchar = 'verified' THEN clock_timestamp() END,
+               $7, CASE WHEN $2::varchar = 'disputed' THEN clock_timestamp() END)
        ON CONFLICT (order_id) DO UPDATE SET
          verification_status = EXCLUDED.verification_status,
          delivery_on_time = EXCLUDED.delivery_on_time,
          quality_accepted = EXCLUDED.quality_accepted,
          quantity_accepted = EXCLUDED.quantity_accepted,
          performance_score = EXCLUDED.performance_score,
-         verified_at = EXCLUDED.verified_at
+         verified_at = EXCLUDED.verified_at,
+         dispute_reason = COALESCE(p.dispute_reason, EXCLUDED.dispute_reason),
+         disputed_at = COALESCE(p.disputed_at, EXCLUDED.disputed_at),
+         resolution_note = $8
        WHERE p.reputation_batch_id IS NULL AND
-         (p.verification_status = 'pending' OR
-          (p.verification_status = 'disputed' AND EXCLUDED.verification_status = 'verified'))
+         ((p.verification_status = 'pending' AND $8 IS NULL) OR
+          (p.verification_status = 'disputed' AND EXCLUDED.verification_status = 'verified' AND $8 IS NOT NULL))
        RETURNING verification_status, delivery_on_time, quality_accepted,
-                 quantity_accepted, performance_score, verified_at`,
-      [order.id, input.action === "verify" ? "verified" : "disputed", ...indicators]
+                 quantity_accepted, performance_score, verified_at, dispute_reason, disputed_at, resolution_note`,
+      [order.id, input.action === "verify" ? "verified" : "disputed", ...indicators,
+        input.action === "dispute" ? input.reason : null, input.action === "verify" ? input.resolution ?? null : null]
     );
     if (!performance) return failure(409, "This decision has already been recorded.");
 
@@ -124,7 +152,7 @@ export async function PATCH(request: Request) {
     const session = await buyerSession();
     if (session instanceof NextResponse) return session;
     const input = decision.safeParse(await request.json().catch(() => null));
-    if (!input.success) return failure(400, "Invalid delivery decision.");
+    if (!input.success) return failure(400, "Invalid order action. Dispute and resolution notes must contain 1–1000 characters.");
     return await recordDecision(session, input.data);
   } catch {
     return failure(500, "Unable to record delivery decision.");

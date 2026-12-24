@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 type CreatedOrder = {
@@ -28,6 +28,7 @@ export default function CreatePurchaseOrderPage() {
   const [quantity, setQuantity] = useState("10");
   const [deliveryDate, setDeliveryDate] = useState("");
 
+  const intent = useRef<{ body: string; key: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [createdOrder, setCreatedOrder] =
@@ -44,6 +45,13 @@ export default function CreatePurchaseOrderPage() {
     setErrorMessage("");
 
     try {
+      const body = JSON.stringify({
+        supplierId: Number(supplierId),
+        productName: productName.trim(),
+        quantity: Number(quantity),
+        expectedDeliveryDate: deliveryDate,
+      });
+      if (intent.current?.body !== body) intent.current = { body, key: crypto.randomUUID() };
       const response = await fetch(
         "/api/supply-chain/orders",
         {
@@ -51,13 +59,9 @@ export default function CreatePurchaseOrderPage() {
           credentials: "same-origin",
           headers: {
             "Content-Type": "application/json",
+            "Idempotency-Key": intent.current.key,
           },
-          body: JSON.stringify({
-            supplierId: Number(supplierId),
-            productName: productName.trim(),
-            quantity: Number(quantity),
-            expectedDeliveryDate: deliveryDate,
-          }),
+          body,
         }
       );
 
@@ -75,7 +79,7 @@ export default function CreatePurchaseOrderPage() {
       setCreatedOrder(result.order);
     } catch {
       setErrorMessage(
-        "Could not connect to the purchase order service."
+        "Order not confirmed. Retry unchanged to reuse the request ID, or check your orders before starting a new request."
       );
     } finally {
       setSubmitting(false);
@@ -161,7 +165,7 @@ export default function CreatePurchaseOrderPage() {
             </label>
 
             <label>
-              Quantity *
+              Quantity (units per order) *
 
               <input
                 type="number"
@@ -219,9 +223,7 @@ export default function CreatePurchaseOrderPage() {
           )}
 
           <p className="bounty-form-note">
-            This step records the purchase order
-            in PostgreSQL. Blockchain integration
-            will be implemented separately.
+            The supplier limit applies to each order. Placing an order does not reserve stock.
           </p>
 
           {createdOrder && (
@@ -320,7 +322,7 @@ function SupplierPicker({ category, quantity, selected, select, refresh, disable
             onClick={() => select(supplier.id)}>
             <span className="min-w-0 [overflow-wrap:anywhere]">
               <strong>#{index + 1} · {supplier.supplier_name}</strong>
-              <span className="block">{supplier.product_category} · Capacity {supplier.available_capacity}</span>
+              <span className="block">{supplier.product_category} · Maximum units per order: {supplier.available_capacity}</span>
               <span className="block">Reputation {supplier.current_reputation} · Completed batches {supplier.completed_batches}</span>
             </span>
             <span className="font-bold">{selected === supplier.id ? "✓ Selected" : "Select"}</span>
