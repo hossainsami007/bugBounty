@@ -39,6 +39,7 @@ function memoryPool(initial = row()) {
             this.ownsLock = true;
             return { rows: [{ locked: true }] };
           }
+          if (sql.includes("AS blocker")) return { rows: [{}] };
           if (sql.includes("WITH candidate")) {
             if (["anchored", "conflict", "failed"].includes(state.status)) return { rows: [] };
             state.status = "processing";
@@ -256,13 +257,17 @@ test("actual ephemeral Hardhat contract, with mocked persistence and interrupted
       to: address, chainId: config.chainId, nonce: 0, type: 0, gasPrice: 1n, gasLimit: 100000n,
       data: contract.interface.encodeFunctionData("recordBatch", [snapshot.key, snapshot.digest]),
     });
-    const alternatePrepared = memoryPool({ ...pool.state, signed_transaction: alternativeRaw,
+    // A historical event proves the batch, but cannot settle the replacement writer's nonce.
+    const alternatePrepared = memoryPool({ ...row(), signed_transaction: alternativeRaw,
+      chain_id: pool.state.chain_id, genesis_hash: pool.state.genesis_hash, contract_address: address,
+      runtime_hash: pool.state.runtime_hash, deployment_block: pool.state.deployment_block,
       submitted_hash: keccak256(alternativeRaw), writer_address: replacement.address });
-    assert.equal(await submitNextAudit(alternatePrepared, rotated), "anchored");
+    assert.equal(await submitNextAudit(alternatePrepared, rotated), "retry");
+    assert.equal(alternatePrepared.state.error_code, "RECEIPT_PENDING");
     assert.equal(alternatePrepared.state.submitted_hash, keccak256(alternativeRaw));
-    assert.equal(alternatePrepared.state.transaction_hash, submitted);
+    assert.equal(alternatePrepared.state.transaction_hash, undefined);
     assert.equal(alternatePrepared.state.writer_address, replacement.address);
-    assert.equal(alternatePrepared.state.receipt_writer_address, writer.address);
+    assert.equal(alternatePrepared.state.receipt_writer_address, undefined);
     console.log("Ephemeral receipt evidence", JSON.stringify({ hash: submitted, block: pool.state.block_number,
       blockHash: pool.state.block_hash, status: pool.state.receipt_status, gasUsed: pool.state.gas_used }));
   } finally {

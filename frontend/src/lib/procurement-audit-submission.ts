@@ -101,6 +101,7 @@ type Row = {
   id: string; reputation_batch_id: string; dataset_namespace: string; payload_version: number;
   audit_key: string; canonical_payload: string; payload_digest: string; attempt_count: number;
   lease_generation: string; signed_transaction: string | null; submitted_hash: string | null;
+  error_code: string | null;
   chain_id: string | null; genesis_hash: string | null; contract_address: string | null;
   writer_address: string | null; runtime_hash: string | null; deployment_block: string | null;
 };
@@ -176,6 +177,10 @@ export class AuditChain {
     const receipt = await this.provider.getTransactionReceipt(hash);
     if (!receipt) return null;
     const tx = await this.provider.getTransaction(hash);
+    if (tx && hash === row.submitted_hash && row.signed_transaction &&
+        tx.nonce !== Transaction.from(row.signed_transaction).nonce) {
+      throw new AuditFailure("INVALID_RECEIPT", true);
+    }
     const block = await this.provider.getBlock(receipt.blockNumber);
     if (!tx || tx.hash !== hash || receipt.hash !== hash || block?.hash !== receipt.blockHash ||
         tx.blockHash !== receipt.blockHash || tx.blockNumber !== receipt.blockNumber ||
@@ -220,7 +225,7 @@ function binding(config: AuditConfig) {
     config.runtimeHash, String(config.deploymentBlock)];
 }
 
-async function processRow(client: PoolClient, chain: AuditChain, row: Row) {
+async function processRow(client: PoolClient, chain: AuditChain, row: Row, recovery: boolean) {
   validateStoredAudit(row);
   await verifyIdentity(chain);
   const identity = binding(chain.config);
@@ -229,31 +234,38 @@ async function processRow(client: PoolClient, chain: AuditChain, row: Row) {
   if (row.chain_id !== null && JSON.stringify(identity.filter((_, i) => i !== 3)) !== JSON.stringify([
     row.chain_id, row.genesis_hash, row.contract_address, row.runtime_hash, row.deployment_block,
   ])) throw new AuditFailure("CHAIN_BINDING_MISMATCH", false, false, true);
+  if (recovery || row.signed_transaction !== null || row.submitted_hash !== null) {
+    if (!row.submitted_hash || !row.signed_transaction || !row.chain_id || !originalWriter) {
+      throw new AuditFailure("INVALID_PREPARED_TRANSACTION", true);
+    }
+    chain.assertPrepared(row);
+  }
   const digest = await chain.contract.getBatchDigest(row.audit_key);
   if (digest !== ZeroHash && digest !== row.payload_digest) throw new AuditFailure("DIGEST_CONFLICT", true, true);
   let hash = row.submitted_hash;
-  if (digest === row.payload_digest) {
+  // A matching event proves the commitment, but cannot settle a prepared nonce.
+  // Only rows without a persisted transaction can adopt historical evidence.
+  if (!hash && digest === row.payload_digest) {
     const logs = await chain.provider.getLogs({ address: chain.config.address,
       topics: [iface.getEvent("BatchRecorded")!.topicHash, row.audit_key, row.payload_digest],
       fromBlock: chain.config.deploymentBlock, toBlock: "latest" });
     if (logs.length !== 1) throw new AuditFailure("COMMITMENT_EVIDENCE_UNAVAILABLE");
     hash = logs[0].transactionHash;
-  } else {
-    if (!hash) {
-      if (row.attempt_count > MAX_ATTEMPTS) throw new AuditFailure("ATTEMPTS_EXHAUSTED", true);
-      const prepared = await chain.prepare(row);
-      hash = prepared.hash;
-      await fenced(client, row, `signed_transaction=$3, submitted_hash=$4, chain_id=$5,
-        genesis_hash=$6, contract_address=$7, writer_address=$8, runtime_hash=$9, deployment_block=$10`,
-      [prepared.raw, hash, ...identity]);
-      row.signed_transaction = prepared.raw;
-      row.submitted_hash = hash;
-      row.writer_address = chain.config.writer;
-    }
+  } else if (!hash) {
+    if (row.attempt_count > MAX_ATTEMPTS) throw new AuditFailure("ATTEMPTS_EXHAUSTED", true);
+    const prepared = await chain.prepare(row);
+    hash = prepared.hash;
+    await fenced(client, row, `signed_transaction=$3, submitted_hash=$4, chain_id=$5,
+      genesis_hash=$6, contract_address=$7, writer_address=$8, runtime_hash=$9, deployment_block=$10`,
+    [prepared.raw, hash, ...identity]);
+    row.signed_transaction = prepared.raw;
+    row.submitted_hash = hash;
+    row.writer_address = chain.config.writer;
     chain.assertPrepared(row);
   }
+  if (!hash) throw new AuditFailure("INVALID_PREPARED_TRANSACTION", true);
   let result = await chain.evidence(row, hash);
-  if (!result && digest === ZeroHash) {
+  if (!result && !recovery && digest === ZeroHash) {
     if (row.writer_address !== chain.config.writer) {
       throw new AuditFailure("PREPARED_WRITER_MISMATCH", false, false, true);
     }
@@ -272,6 +284,10 @@ async function processRow(client: PoolClient, chain: AuditChain, row: Row) {
   if (!result) throw new AuditFailure("RECEIPT_PENDING");
   await verifyIdentity(chain);
   const { receipt, reverted } = result;
+  if (row.submitted_hash && (receipt.hash !== row.submitted_hash || receipt.from !== row.writer_address ||
+      receipt.status !== (reverted ? 0 : 1))) {
+    throw new AuditFailure("UNCONFIRMED_PREPARED_EVIDENCE");
+  }
   // Preserve a prepared transaction's immutable signer binding. Receipt evidence
   // identifies the transaction actually mined, including a historical writer.
   identity[3] = originalWriter ?? row.writer_address ?? receipt.from;
@@ -286,6 +302,48 @@ async function processRow(client: PoolClient, chain: AuditChain, row: Row) {
 
 /** One globally serialized claim per invocation. The writer must be exclusive to this database. */
 export async function submitNextAudit(pool: Pool, chain: AuditChain): Promise<string> {
+  return runWorker(pool, chain);
+}
+
+export async function reconcileAudit(pool: Pool, chain: AuditChain, id: string) {
+  if (!/^[1-9]\d{0,18}$/.test(id) || BigInt(id) > 9223372036854775807n) throw new Error("Invalid outbox ID");
+  return runWorker(pool, chain, id);
+}
+
+const unresolved = "signed_transaction IS NOT NULL AND status <> 'anchored' AND receipt_status IS DISTINCT FROM 0";
+const recovering = "status='processing' AND error_code IN ('RECOVER_FAILED','RECOVER_CONFLICT')";
+const terminal = `status IN ('failed','conflict') OR (${recovering} AND lease_until<=NOW())`;
+
+export async function auditHealth(pool: Pool | PoolClient) {
+  const { rows: [counts] } = await pool.query(`
+    WITH summary AS (
+    SELECT count(*) FILTER (WHERE status='pending')::int AS pending,
+      count(*) FILTER (WHERE status='retry')::int AS retryable,
+      count(*) FILTER (WHERE status='processing' AND lease_until>NOW())::int AS processing,
+      count(*) FILTER (WHERE status='processing' AND lease_until<=NOW())::int AS expired,
+      count(*) FILTER (WHERE status='failed')::int AS failed,
+      count(*) FILTER (WHERE status='conflict')::int AS conflicts,
+      count(*) FILTER (WHERE ${unresolved})::int AS unresolved,
+      min(id) FILTER (WHERE ${unresolved} AND (${terminal})) AS blocker,
+      min(id) FILTER (WHERE ${unresolved}) AS prepared_id,
+      min(next_attempt_at) FILTER (WHERE status='retry') AS next_retry,
+      min(lease_until) FILTER (WHERE status='processing') AS earliest_lease,
+      count(*) FILTER (WHERE ${unresolved} AND (${terminal}))::int AS blockers
+    FROM procurement_audit_outbox)
+    SELECT summary.*, o.status AS prepared_status, o.attempt_count AS prepared_attempts,
+      CASE WHEN o.error_code IN ('RECEIPT_PENDING','ATTEMPTS_EXHAUSTED','DIGEST_CONFLICT',
+        'INVALID_RECEIPT','INVALID_PREPARED_TRANSACTION','CHAIN_BINDING_MISMATCH',
+        'INVALID_COMMITMENT','RPC_OR_DATABASE_FAILURE','UNCONFIRMED_PREPARED_EVIDENCE',
+        'RECOVER_FAILED','RECOVER_CONFLICT') THEN o.error_code
+        WHEN o.error_code IS NOT NULL THEN 'OTHER' END AS prepared_reason
+    FROM summary LEFT JOIN procurement_audit_outbox o ON o.id=COALESCE(summary.blocker,summary.prepared_id)`);
+  const state = counts.blocker ? "blocked" : counts.processing ? "processing" :
+    counts.expired || counts.retryable ? "retryable" : counts.pending ? "pending" :
+    counts.failed || counts.conflicts ? "attention" : "idle";
+  return { state, ...counts };
+}
+
+async function runWorker(pool: Pool, chain: AuditChain, recoveryId?: string) {
   const client = await pool.connect();
   let locked = false;
   try {
@@ -296,23 +354,34 @@ export async function submitNextAudit(pool: Pool, chain: AuditChain): Promise<st
     } catch {
       return "blocked";
     }
-    const { rows } = await client.query<Row>(`
+    // A crashed recovery retains its mode across lease expiry. Only an explicit
+    // reconciliation may reclaim it, even if the original failure was early.
+    const { rows } = recoveryId ? await client.query<Row>(`
+      UPDATE procurement_audit_outbox SET
+        error_code=CASE WHEN status='conflict' THEN 'RECOVER_CONFLICT'
+                        WHEN status='failed' THEN 'RECOVER_FAILED' ELSE error_code END,
+        status='processing', lease_generation=lease_generation+1,
+        lease_until=NOW()+($1*INTERVAL '1 second'), updated_at=NOW()
+      WHERE id=$2 AND ${unresolved} AND (${terminal}) RETURNING *`, [LEASE_SECONDS, recoveryId])
+      : await client.query<Row>(`
       WITH candidate AS (
         SELECT id FROM procurement_audit_outbox
         WHERE ((status IN ('pending','retry') AND next_attempt_at<=NOW()) OR
-               (status='processing' AND lease_until<=NOW()))
+               (status='processing' AND lease_until<=NOW() AND NOT COALESCE((${recovering}),false)))
           AND (signed_transaction IS NOT NULL OR NOT EXISTS (
-            SELECT 1 FROM procurement_audit_outbox WHERE signed_transaction IS NOT NULL
-              AND status <> 'anchored' AND receipt_status IS DISTINCT FROM 0))
+            SELECT 1 FROM procurement_audit_outbox WHERE ${unresolved}))
         ORDER BY (signed_transaction IS NOT NULL) DESC, id LIMIT 1 FOR UPDATE SKIP LOCKED
       )
       UPDATE procurement_audit_outbox o SET status='processing', attempt_count=attempt_count+1,
         lease_generation=lease_generation+1, lease_until=NOW()+($1*INTERVAL '1 second'),
         error_code=NULL, updated_at=NOW() FROM candidate WHERE o.id=candidate.id RETURNING o.*`, [LEASE_SECONDS]);
     const row = rows[0];
-    if (!row) return "idle";
+    if (!row) {
+      if (recoveryId) return "ineligible";
+      return (await auditHealth(client)).state;
+    }
     try {
-      return await processRow(client, chain, row);
+      return await processRow(client, chain, row, !!recoveryId);
     } catch (error) {
       let failure = error instanceof AuditFailure ? error : new AuditFailure("RPC_OR_DATABASE_FAILURE");
       // A chain-dependent error may be caused by a changed or unavailable endpoint.
@@ -323,6 +392,12 @@ export async function submitNextAudit(pool: Pool, chain: AuditChain): Promise<st
         } catch (identityError) {
           failure = identityError as AuditFailure;
         }
+      }
+      if (recoveryId) {
+        const conflict = failure.conflict || row.error_code === "RECOVER_CONFLICT";
+        await fenced(client, row, "status=$3, lease_until=NULL, error_code=$4",
+          [conflict ? "conflict" : "failed", failure.code]);
+        return conflict ? "conflict" : "unresolved";
       }
       if (failure.identity) {
         // Global identity outages do not consume the row's submission retry budget.
