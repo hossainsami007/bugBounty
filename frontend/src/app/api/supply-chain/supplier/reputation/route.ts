@@ -15,7 +15,7 @@ export async function GET() {
               (SELECT count(*)::int ${eligiblePerformance}) AS eligible_unbatched,
               COALESCE((
                 SELECT json_agg(h ORDER BY h.batch_number DESC) FROM (
-                  SELECT batch_number, order_count, batch_score::text,
+                  SELECT id::text AS batch_id, batch_number, order_count, batch_score::text,
                          previous_reputation::text, updated_reputation::text, evaluated_at
                   FROM reputation_batches WHERE supplier_id = s.id
                 ) h

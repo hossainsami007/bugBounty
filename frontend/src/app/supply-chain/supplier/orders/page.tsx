@@ -1,5 +1,6 @@
 "use client";
 
+import AuditEvidencePanel from "../../audit-evidence";
 import OrderSummary from "../../order-summary";
 import { OrderHistory, type OrderHistoryFields } from "../../order-history";
 
@@ -21,6 +22,7 @@ type Reputation = {
   completed_batches: number;
   eligible_unbatched: number;
   history: {
+    batch_id: string;
     batch_number: number;
     order_count: number;
     batch_score: string;
@@ -60,13 +62,14 @@ function ReputationCard() {
         </dl>
         {profile.history.length === 0 && <p>No reputation batches yet.</p>}
         {profile.history.length > 0 && <details>
-          <summary className="cursor-pointer">Reputation batch history</summary>
+          <summary className="cursor-pointer">Reputation batch history and audit evidence</summary>
           <ol className="max-h-72 overflow-auto divide-y text-sm">
             {profile.history.map(batch => (
               <li key={batch.batch_number} className="py-3">
                 <strong>Batch #{batch.batch_number} · {batch.previous_reputation} → {batch.updated_reputation}</strong>
                 <p>{batch.order_count} orders · Mean {batch.batch_score}</p>
                 <time dateTime={batch.evaluated_at}>{new Date(batch.evaluated_at).toLocaleString()}</time>
+                <AuditEvidencePanel role="supplier" id={batch.batch_id} />
               </li>
             ))}
           </ol>

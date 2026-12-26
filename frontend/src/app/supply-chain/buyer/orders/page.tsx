@@ -1,5 +1,6 @@
 "use client";
 
+import AuditEvidencePanel from "../../audit-evidence";
 import OrderSummary from "../../order-summary";
 import { OrderHistory, type OrderHistoryFields } from "../../order-history";
 import SupplierRanking from "../supplier-ranking";
@@ -98,6 +99,7 @@ export default function BuyerOrdersPage() {
           <p className="registration-copy">
             Assess timeliness, quality and quantity after the supplier records delivery.
             If a problem is unresolved, open a dispute and verify later.
+            Open a verified order’s audit evidence to check its stored batch commitment.
           </p>
           <div className="mt-6 flex flex-wrap gap-6">
             <Link className="back-link" href="/supply-chain/buyer/orders/create">Create order</Link>
@@ -130,6 +132,8 @@ export default function BuyerOrdersPage() {
                   )}
                   <OrderHistory order={order} />
                 </dl>
+                {order.status === "completed" && order.verification_status === "verified" &&
+                  <AuditEvidencePanel role="buyer" id={order.id} />}
                 {order.status === "created" && (
                   <button type="button" disabled={!!pending} className="underline"
                     onClick={() => {
